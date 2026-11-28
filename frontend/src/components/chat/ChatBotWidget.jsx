@@ -2,6 +2,128 @@ import React, { useState, useRef, useEffect } from 'react';
 import { aiApi } from '../../api/aiApi';
 import { transactionApi } from '../../api/transactionApi';
 
+// ─── Intelligent Context-Aware Conversation Subject Generator ───
+export function generateConversationSubject(queryText) {
+  if (!queryText || typeof queryText !== 'string') return 'New Conversation';
+  const clean = queryText.replace(/[\n\r]+/g, ' ').trim();
+  const lower = clean.toLowerCase();
+
+  // 1. Uploaded Receipts / Invoices
+  if (lower.includes('[uploaded receipt') || lower.includes('receipt:') || lower.includes('bill scan')) {
+    return '🧾 Receipt Expense Scan';
+  }
+
+  // 2. Gold & Precious Metals
+  if (lower.includes('gold') || lower.includes('sgb') || lower.includes('sovereign gold') || lower.includes('silver') || lower.includes('bullion')) {
+    if (lower.includes('month') || lower.includes('gram') || lower.includes('buy') || lower.includes('invest') || lower.includes('worth')) {
+      return '🪙 Monthly Gold Investment';
+    }
+    return '🪙 Gold & Bullion Strategy';
+  }
+
+  // 3. Sports / Cricket / Vaibhav Suryavanshi
+  if (lower.includes('vaibhav') || lower.includes('suryawanshi') || lower.includes('suryavanshi')) {
+    return '🏏 Vaibhav Suryavanshi Match';
+  }
+  if (lower.includes('cricket') || lower.includes('ipl') || lower.includes('score') || lower.includes('match') || lower.includes('runs') || lower.includes('wicket')) {
+    return '🏏 Cricket & Sports Query';
+  }
+
+  // 4. Vehicle Loans & EMI
+  if (lower.includes('car loan') || lower.includes('vehicle loan') || lower.includes('bike loan') || (lower.includes('car') && (lower.includes('loan') || lower.includes('emi') || lower.includes('afford')))) {
+    return '🚗 Vehicle Loan & EMI Planning';
+  }
+
+  // 5. Home Loans & Real Estate
+  if (lower.includes('home loan') || lower.includes('house loan') || lower.includes('mortgage') || lower.includes('property') || lower.includes('flat') || lower.includes('apartment')) {
+    return '🏠 Home Loan & Property Analysis';
+  }
+
+  // 6. Personal, Education Loans & Debt Management
+  if (lower.includes('personal loan') || lower.includes('education loan') || lower.includes('student loan')) {
+    return '🎓 Loan & Financing Plan';
+  }
+  if (lower.includes('emi') || lower.includes('interest rate') || lower.includes('debt') || lower.includes('repayment')) {
+    return '💳 EMI & Debt Strategy';
+  }
+
+  // 7. SIP & Mutual Funds
+  if (lower.includes('sip') || lower.includes('systematic investment')) {
+    return '📈 Monthly SIP Planning';
+  }
+  if (lower.includes('mutual fund') || lower.includes('index fund') || lower.includes('etf')) {
+    return '📊 Mutual Funds Allocation';
+  }
+
+  // 8. Stocks, Shares & Trading
+  if (lower.includes('stock') || lower.includes('share') || lower.includes('nifty') || lower.includes('sensex') || lower.includes('trading') || lower.includes('demat') || lower.includes('portfolio')) {
+    return '💹 Stock Portfolio Review';
+  }
+
+  // 9. Crypto Assets
+  if (lower.includes('crypto') || lower.includes('bitcoin') || lower.includes('ethereum') || lower.includes('btc') || lower.includes('eth')) {
+    return '🪙 Crypto Asset Query';
+  }
+
+  // 10. Tax & Compliance
+  if (lower.includes('tax') || lower.includes('itr') || lower.includes('80c') || lower.includes('new regime') || lower.includes('old regime') || lower.includes('deduction') || lower.includes('tds') || lower.includes('gst')) {
+    return '📑 Tax Optimization Strategy';
+  }
+
+  // 11. Specific Expense Categories
+  if (lower.includes('food') || lower.includes('dining') || lower.includes('swiggy') || lower.includes('zomato') || lower.includes('restaurant') || lower.includes('cafe')) {
+    return '🍔 Food & Dining Budget';
+  }
+  if (lower.includes('travel') || lower.includes('commute') || lower.includes('fuel') || lower.includes('petrol') || lower.includes('diesel') || lower.includes('uber') || lower.includes('ola') || lower.includes('flight')) {
+    return '✈️ Travel & Commute Spend';
+  }
+  if (lower.includes('shopping') || lower.includes('clothes') || lower.includes('amazon') || lower.includes('flipkart') || lower.includes('myntra')) {
+    return '🛍️ Shopping & Lifestyle Spend';
+  }
+  if (lower.includes('groceries') || lower.includes('grocery') || lower.includes('supermarket') || lower.includes('blinkit') || lower.includes('zepto') || lower.includes('instamart')) {
+    return '🛒 Grocery Spend Audit';
+  }
+  if (lower.includes('rent') || lower.includes('electricity') || lower.includes('utility') || lower.includes('water bill') || lower.includes('maintenance')) {
+    return '💡 Utilities & Rent Budget';
+  }
+  if (lower.includes('entertainment') || lower.includes('movie') || lower.includes('cinema') || lower.includes('netflix') || lower.includes('prime')) {
+    return '🎬 Entertainment Spending';
+  }
+  if (lower.includes('budget') || lower.includes('expense') || lower.includes('spend') || lower.includes('cost') || lower.includes('limit')) {
+    return '📊 Monthly Expense Audit';
+  }
+
+  // 12. Savings & Emergency Fund
+  if (lower.includes('emergency fund') || lower.includes('contingency') || lower.includes('buffer')) {
+    return '🛡️ Emergency Fund Plan';
+  }
+  if (lower.includes('saving') || lower.includes('savings rate') || lower.includes('surplus') || lower.includes('save money')) {
+    return '💰 Savings Optimization';
+  }
+
+  // 13. Retirement & Wealth
+  if (lower.includes('retire') || lower.includes('pension') || lower.includes('nps') || lower.includes('epf') || lower.includes('ppf') || lower.includes('fire')) {
+    return '🏖️ Retirement & Wealth Plan';
+  }
+  if (lower.includes('salary') || lower.includes('hike') || lower.includes('increment') || lower.includes('bonus') || lower.includes('ctc') || lower.includes('in-hand')) {
+    return '💵 Salary & Income Allocation';
+  }
+
+  // 14. Smart Fallback: Strip conversational padding & capitalize key phrase
+  let stripped = clean
+    .replace(/^(can you|please|tell me|explain|what is|what are|how to|how much|how can i|i want to|should i|is it good to|help me with|give me)\s+/i, '')
+    .replace(/[?!.]+$/g, '')
+    .trim();
+
+  if (stripped.length > 0) {
+    const words = stripped.split(/\s+/).slice(0, 4);
+    const capitalized = words.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+    return `💡 ${capitalized}${capitalized.length > 25 ? '...' : ''}`;
+  }
+
+  return clean.length > 26 ? clean.slice(0, 26) + '...' : clean;
+}
+
 export default function ChatBotWidget({ isFloating = false, onClose }) {
   // ─── Dual View State (Embedded Widget vs ChatGPT-Style Fullscreen) ───
   const [isExpanded, setIsExpanded] = useState(false);
@@ -22,7 +144,16 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
       const saved = localStorage.getItem('finmitra_ai_chat_sessions');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // Auto-upgrade existing session titles to clean context-aware subjects
+          return parsed.map(s => {
+            const firstUserMsg = (s.messages || []).find(m => m.sender === 'user');
+            if (firstUserMsg && (!s.title || s.title === 'New Conversation' || s.title === 'Previous Chat' || s.title.endsWith('...'))) {
+              return { ...s, title: generateConversationSubject(firstUserMsg.text) };
+            }
+            return s;
+          });
+        }
       }
       // Migrate legacy single-array history if present
       const legacy = localStorage.getItem('finmitra_ai_chat_history');
@@ -32,7 +163,7 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
           const firstUserMsg = legacyMsgs.find(m => m.sender === 'user');
           return [{
             id: 'session-legacy',
-            title: firstUserMsg ? firstUserMsg.text.slice(0, 30) + '...' : 'Previous Chat',
+            title: firstUserMsg ? generateConversationSubject(firstUserMsg.text) : '💡 Financial Chat',
             createdAt: Date.now(),
             messages: legacyMsgs
           }];
@@ -212,9 +343,8 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
     setSessions(prev => prev.map(s => {
       if (s.id !== activeSessionId) return s;
       let newTitle = s.title;
-      if (updateTitleFromPrompt && (s.title === 'New Conversation' || s.title === 'Previous Chat')) {
-        const clean = updateTitleFromPrompt.replace(/[\n\r]+/g, ' ').trim();
-        newTitle = clean.length > 32 ? clean.slice(0, 32) + '...' : clean;
+      if (updateTitleFromPrompt && (!s.title || s.title === 'New Conversation' || s.title === 'Previous Chat' || s.title.endsWith('...'))) {
+        newTitle = generateConversationSubject(updateTitleFromPrompt);
       }
       return {
         ...s,
@@ -547,45 +677,46 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
       ───────────────────────────────────────────────────────────── */}
       <main className="flex-1 flex flex-col h-full bg-surface-container-lowest overflow-hidden relative">
         {/* Chat Header */}
-        <header className="bg-surface-container/90 backdrop-blur-md px-4 py-3 border-b border-outline-variant flex items-center justify-between shrink-0 z-10">
-          <div className="flex items-center gap-3">
+        <header className="bg-surface-container/95 backdrop-blur-md px-3 sm:px-4 py-2.5 border-b border-outline-variant flex items-center justify-between shrink-0 z-10 gap-2">
+          {/* Left: Brand, Topic & Realtime Indicator */}
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             {isExpanded && !isSidebarOpen && (
               <button
                 onClick={() => setIsSidebarOpen(true)}
-                className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-lg transition-colors"
+                className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-lg transition-colors shrink-0"
                 title="Open Sidebar"
               >
                 <span className="material-symbols-outlined text-[20px]">menu</span>
               </button>
             )}
 
-            <div className="w-8 h-8 rounded-full overflow-hidden border border-outline-variant bg-surface-container-high shrink-0 shadow-sm flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full overflow-hidden border border-outline-variant/80 bg-surface-container-high shrink-0 shadow-xs flex items-center justify-center">
               <img src="/logo.png" alt="FinMitra AI" className="w-full h-full object-cover" />
             </div>
 
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="font-label-md font-bold text-primary">
-                  {isExpanded ? activeSession.title : 'FinMitra AI Adviser'}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <h4 className="font-bold text-primary text-sm sm:text-base truncate leading-tight" title={activeSession.title}>
+                  {activeSession.title && activeSession.title !== 'New Conversation' ? activeSession.title : 'FinMitra AI Adviser'}
                 </h4>
                 {isExpanded && (
-                  <span className="text-[10px] bg-secondary/10 text-secondary font-semibold px-2 py-0.5 rounded-full border border-secondary/20">
+                  <span className="hidden md:inline-flex text-[10px] bg-secondary/10 text-secondary font-semibold px-2 py-0.5 rounded-full border border-secondary/20 shrink-0">
                     Agentic Telemetry
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-secondary flex items-center gap-1 font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-                Connected to Java Spring Boot Engine
+              <p className="text-[11px] text-emerald-500 flex items-center gap-1 font-medium whitespace-nowrap leading-tight mt-0.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                <span className="truncate">Active AI Advisor</span>
               </p>
             </div>
           </div>
 
-          {/* Action Icons in Header */}
-          <div className="flex items-center gap-1.5 text-on-surface-variant">
-            {/* History Toggle Button (Shown in both embedded and expanded views) */}
+          {/* Right: Compact, Unclustered Action Icons */}
+          <div className="flex items-center gap-1 shrink-0 text-on-surface-variant">
+            {/* History Toggle Button */}
             <button
-              className={`px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
+              className={`px-2 py-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold transition-all cursor-pointer ${
                 showHistoryDrawer || (isExpanded && isSidebarOpen)
                   ? 'bg-secondary/15 text-secondary border border-secondary/30'
                   : 'hover:bg-surface-container-high text-on-surface-variant hover:text-primary'
@@ -600,7 +731,7 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
               title="Chat History & Past Conversations"
             >
               <span className="material-symbols-outlined text-[18px]">history</span>
-              <span className="hidden sm:inline">History</span>
+              {isExpanded && <span className="hidden md:inline">History</span>}
               {validHistorySessions.length > 0 && (
                 <span className="text-[10px] bg-secondary text-on-secondary px-1.5 py-0.2 rounded-full font-bold">
                   {validHistorySessions.length}
@@ -610,7 +741,7 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
 
             {/* "+ New Chat" Button */}
             <button
-              className="px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold hover:bg-surface-container-high text-primary hover:text-secondary border border-outline-variant transition-all cursor-pointer"
+              className="px-2 py-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold hover:bg-surface-container-high text-primary hover:text-secondary border border-outline-variant/70 transition-all cursor-pointer"
               onClick={() => {
                 createNewSession();
                 setShowHistoryDrawer(false);
@@ -618,17 +749,19 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
               title="Start New Conversation"
             >
               <span className="material-symbols-outlined text-[17px]">add</span>
-              <span className="hidden sm:inline">New Chat</span>
+              {isExpanded && <span className="hidden md:inline">New Chat</span>}
             </button>
 
-            {/* Export conversation */}
-            <button
-              className="p-1.5 rounded-lg hover:bg-surface-container-high hover:text-primary transition-colors cursor-pointer"
-              onClick={() => exportConversation('txt')}
-              title="Download Conversation (.txt)"
-            >
-              <span className="material-symbols-outlined text-[19px]">download</span>
-            </button>
+            {/* Export conversation (Only in expanded mode to keep minimized view clean) */}
+            {isExpanded && (
+              <button
+                className="p-1.5 rounded-lg hover:bg-surface-container-high hover:text-primary transition-colors cursor-pointer"
+                onClick={() => exportConversation('txt')}
+                title="Download Conversation (.txt)"
+              >
+                <span className="material-symbols-outlined text-[18px]">download</span>
+              </button>
+            )}
 
             {/* Clear current conversation */}
             <button
@@ -640,16 +773,16 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
               }}
               title="Clear Active Chat"
             >
-              <span className="material-symbols-outlined text-[19px]">delete</span>
+              <span className="material-symbols-outlined text-[18px]">delete</span>
             </button>
 
             {/* EXPAND / MINIMIZE ICON */}
             <button
-              className="p-1.5 rounded-lg hover:bg-surface-container-high text-secondary hover:text-primary transition-colors ml-1 cursor-pointer"
+              className="p-1.5 rounded-lg hover:bg-surface-container-high text-secondary hover:text-primary transition-colors cursor-pointer"
               onClick={() => setIsExpanded(!isExpanded)}
-              title={isExpanded ? "Minimize to Widget (Exit Fullscreen)" : "Expand to ChatGPT Fullscreen View"}
+              title={isExpanded ? "Minimize to Widget (Exit Fullscreen)" : "Expand to Fullscreen View"}
             >
-              <span className="material-symbols-outlined text-[20px]">
+              <span className="material-symbols-outlined text-[19px]">
                 {isExpanded ? 'close_fullscreen' : 'open_in_full'}
               </span>
             </button>
@@ -661,7 +794,7 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
                 onClick={onClose}
                 title="Close Widget"
               >
-                <span className="material-symbols-outlined text-[19px]">close</span>
+                <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             )}
           </div>
