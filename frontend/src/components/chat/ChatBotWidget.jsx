@@ -6,12 +6,13 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
   // ─── Dual View State (Embedded Widget vs ChatGPT-Style Fullscreen) ───
   const [isExpanded, setIsExpanded] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
 
   // ─── Initial Welcome Message ───
   const initialGreeting = {
     id: 'msg-welcome',
     sender: 'ai',
-    text: "Hi! I'm FinMitra AI, your personal financial adviser. Ask me anything about your cash flow, budget limits, loans, or upload a receipt to log an expense!",
+    text: "Hi! I'm FinMitra AI, your personal financial adviser. Ask me anything about your cash flow, investments (SIPs, Gold, Stocks), loan affordability, or upload a receipt to log an expense!",
     time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   };
 
@@ -54,6 +55,27 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
     return sessions[0]?.id || `session-${Date.now()}`;
   });
 
+  // Automatically start a new chat whenever the user switches to this page or logs in,
+  // moving the previous conversation into history if it contains user messages!
+  useEffect(() => {
+    try {
+      const savedActiveId = localStorage.getItem('finmitra_ai_active_session_id');
+      const current = sessions.find(s => s.id === (savedActiveId || activeSessionId));
+      if (current && current.messages && current.messages.some(m => m.sender === 'user')) {
+        const fresh = {
+          id: `session-${Date.now()}`,
+          title: 'New Conversation',
+          createdAt: Date.now(),
+          messages: [initialGreeting]
+        };
+        setSessions(prev => [fresh, ...prev]);
+        setActiveSessionId(fresh.id);
+      }
+    } catch (e) {
+      console.warn('Error starting fresh conversation on visit:', e);
+    }
+  }, []);
+
   // Current active session
   const activeSession = sessions.find(s => s.id === activeSessionId) || sessions[0] || {
     id: 'session-default',
@@ -63,6 +85,7 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
   };
 
   const messages = activeSession.messages || [initialGreeting];
+  const validHistorySessions = sessions.filter(s => s.messages && s.messages.some(m => m.sender === 'user'));
 
   // ─── Input, Loading, and Utilities State ───
   const [inputMsg, setInputMsg] = useState('');
@@ -139,11 +162,13 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
     };
     setSessions(prev => [newSession, ...prev]);
     setActiveSessionId(newSession.id);
+    setShowHistoryDrawer(false);
     if (window.innerWidth < 768) setIsSidebarOpen(false);
   };
 
   const switchSession = (id) => {
     setActiveSessionId(id);
+    setShowHistoryDrawer(false);
     if (window.innerWidth < 768) setIsSidebarOpen(false);
   };
 
@@ -557,21 +582,48 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
           </div>
 
           {/* Action Icons in Header */}
-          <div className="flex items-center gap-1 text-on-surface-variant">
-            {/* New chat icon in embedded header */}
-            {!isExpanded && (
-              <button
-                className="p-1.5 rounded-lg hover:bg-surface-container-high hover:text-primary transition-colors"
-                onClick={createNewSession}
-                title="New Chat Session"
-              >
-                <span className="material-symbols-outlined text-[19px]">add_comment</span>
-              </button>
-            )}
+          <div className="flex items-center gap-1.5 text-on-surface-variant">
+            {/* History Toggle Button (Shown in both embedded and expanded views) */}
+            <button
+              className={`px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                showHistoryDrawer || (isExpanded && isSidebarOpen)
+                  ? 'bg-secondary/15 text-secondary border border-secondary/30'
+                  : 'hover:bg-surface-container-high text-on-surface-variant hover:text-primary'
+              }`}
+              onClick={() => {
+                if (isExpanded) {
+                  setIsSidebarOpen(!isSidebarOpen);
+                } else {
+                  setShowHistoryDrawer(!showHistoryDrawer);
+                }
+              }}
+              title="Chat History & Past Conversations"
+            >
+              <span className="material-symbols-outlined text-[18px]">history</span>
+              <span className="hidden sm:inline">History</span>
+              {validHistorySessions.length > 0 && (
+                <span className="text-[10px] bg-secondary text-on-secondary px-1.5 py-0.2 rounded-full font-bold">
+                  {validHistorySessions.length}
+                </span>
+              )}
+            </button>
+
+            {/* "+ New Chat" Button */}
+            <button
+              className="px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold hover:bg-surface-container-high text-primary hover:text-secondary border border-outline-variant transition-all cursor-pointer"
+              onClick={() => {
+                createNewSession();
+                setShowHistoryDrawer(false);
+              }}
+              title="Start New Conversation"
+            >
+              <span className="material-symbols-outlined text-[17px]">add</span>
+              <span className="hidden sm:inline">New Chat</span>
+            </button>
 
             {/* Export conversation */}
             <button
-              className="p-1.5 rounded-lg hover:bg-surface-container-high hover:text-primary transition-colors"
+              className="p-1.5 rounded-lg hover:bg-surface-container-high hover:text-primary transition-colors cursor-pointer"
               onClick={() => exportConversation('txt')}
               title="Download Conversation (.txt)"
             >
@@ -580,7 +632,7 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
 
             {/* Clear current conversation */}
             <button
-              className="p-1.5 rounded-lg hover:bg-surface-container-high hover:text-error transition-colors"
+              className="p-1.5 rounded-lg hover:bg-surface-container-high hover:text-error transition-colors cursor-pointer"
               onClick={() => {
                 if (window.confirm('Clear messages in this conversation?')) {
                   setSessions(prev => prev.map(s => s.id === activeSessionId ? { ...s, messages: [initialGreeting] } : s));
@@ -591,9 +643,9 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
               <span className="material-symbols-outlined text-[19px]">delete</span>
             </button>
 
-            {/* EXPAND / MINIMIZE ICON (The core requested feature!) */}
+            {/* EXPAND / MINIMIZE ICON */}
             <button
-              className="p-1.5 rounded-lg hover:bg-surface-container-high text-secondary hover:text-primary transition-colors ml-1"
+              className="p-1.5 rounded-lg hover:bg-surface-container-high text-secondary hover:text-primary transition-colors ml-1 cursor-pointer"
               onClick={() => setIsExpanded(!isExpanded)}
               title={isExpanded ? "Minimize to Widget (Exit Fullscreen)" : "Expand to ChatGPT Fullscreen View"}
             >
@@ -605,7 +657,7 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
             {/* Floating Close Button */}
             {isFloating && onClose && !isExpanded && (
               <button
-                className="p-1.5 rounded-lg hover:bg-surface-container-high hover:text-error transition-colors"
+                className="p-1.5 rounded-lg hover:bg-surface-container-high hover:text-error transition-colors cursor-pointer"
                 onClick={onClose}
                 title="Close Widget"
               >
@@ -614,6 +666,112 @@ export default function ChatBotWidget({ isFloating = false, onClose }) {
             )}
           </div>
         </header>
+
+        {/* History Drawer Overlay for Embedded View */}
+        {!isExpanded && showHistoryDrawer && (
+          <div className="absolute inset-0 z-30 bg-surface-container/98 backdrop-blur-md flex flex-col p-4 animate-fadeIn">
+            {/* Drawer Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-outline-variant">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-secondary text-[22px]">history</span>
+                <h4 className="font-headline-sm text-sm font-bold text-primary">Chat History</h4>
+                <span className="text-[11px] bg-surface-container-high px-2 py-0.5 rounded-full text-on-surface-variant font-medium">
+                  {sessions.length} threads
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    createNewSession();
+                    setShowHistoryDrawer(false);
+                  }}
+                  className="px-2.5 py-1 text-xs font-semibold bg-primary text-on-primary rounded-lg flex items-center gap-1 shadow-xs hover:bg-primary-container cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[15px]">add</span>
+                  New
+                </button>
+                <button
+                  onClick={() => setShowHistoryDrawer(false)}
+                  className="p-1 text-on-surface-variant hover:text-primary rounded-lg hover:bg-surface-container-high cursor-pointer"
+                  title="Close History"
+                >
+                  <span className="material-symbols-outlined text-[20px]">close</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Drawer List */}
+            <div className="flex-1 overflow-y-auto py-3 space-y-2 scrollbar-thin">
+              {sessions.map(s => {
+                const isActive = s.id === activeSessionId;
+                const userMsgCount = (s.messages || []).filter(m => m.sender === 'user').length;
+                const formattedTime = new Date(s.createdAt).toLocaleDateString([], {
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit'
+                });
+
+                return (
+                  <div
+                    key={s.id}
+                    onClick={() => {
+                      switchSession(s.id);
+                      setShowHistoryDrawer(false);
+                    }}
+                    className={`group relative flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all border ${
+                      isActive
+                        ? 'bg-surface-container-highest border-secondary/50 text-primary shadow-xs'
+                        : 'bg-surface-container-lowest border-outline-variant hover:border-secondary/40 hover:bg-surface-container-high text-on-surface-variant'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0 pr-8">
+                      <span className={`material-symbols-outlined text-[20px] shrink-0 mt-0.5 ${isActive ? 'text-secondary' : 'opacity-60'}`}>
+                        chat_bubble_outline
+                      </span>
+                      <div className="min-w-0">
+                        <p className={`text-sm truncate font-medium ${isActive ? 'text-primary font-bold' : 'text-on-surface'}`}>
+                          {s.title || 'Untitled Conversation'}
+                        </p>
+                        <div className="flex items-center gap-2 mt-1 text-[11px] text-on-surface-variant">
+                          <span>{formattedTime}</span>
+                          <span>•</span>
+                          <span>{userMsgCount} {userMsgCount === 1 ? 'question' : 'questions'}</span>
+                          {isActive && (
+                            <span className="text-[10px] bg-secondary/15 text-secondary px-1.5 py-0.2 rounded font-semibold">
+                              Active
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Delete button */}
+                    <button
+                      onClick={(e) => deleteSession(s.id, e)}
+                      className="opacity-0 group-hover:opacity-100 hover:text-error p-1.5 rounded-lg hover:bg-error-container/20 transition-all absolute right-2.5 cursor-pointer"
+                      title="Delete Conversation"
+                    >
+                      <span className="material-symbols-outlined text-[17px]">delete</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Drawer Footer */}
+            <div className="pt-2 border-t border-outline-variant flex items-center justify-between">
+              <button
+                onClick={clearAllHistory}
+                className="text-xs text-on-surface-variant hover:text-error flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-error-container/10 transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">delete_sweep</span>
+                Clear All History
+              </button>
+              <span className="text-[11px] text-on-surface-variant">Click any chat to resume</span>
+            </div>
+          </div>
+        )}
 
         {/* ─────────────────────────────────────────────────────────────
             Messages Scroll Container (Centered ChatGPT Reader Width)

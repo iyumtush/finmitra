@@ -81,13 +81,29 @@ const smartFinancialAdvisor = (message, ctx, userProfile = null) => {
   if (monthMatch) months = parseFloat(monthMatch[1]);
   if (yearMatch) months = parseFloat(yearMatch[1]) * 12;
 
+  // ── Gold Investment Strategy ──
+  if (text.includes('gold') || text.includes('sgb') || text.includes('sovereign gold')) {
+    return `Purchasing 1 gram of gold every month is a classic Rupee Cost Averaging (SIP) strategy for inflation hedging! Here is how to get the most value from it:
+
+• **Best Investment Vehicles**: Instead of physical jewelry (which carries 10–25% making charges and GST), look into **Sovereign Gold Bonds (SGBs)** for an extra 2.5% annual interest + tax-exempt capital gains on maturity, or **Gold ETFs / Digital Gold** for pure 24K pricing and instant liquidity.
+• **Recommended Allocation**: As a standard portfolio rule of thumb, keep gold at around **5% to 10%** of your total portfolio. It serves as an excellent crisis hedge while equity index funds drive your primary wealth compounding.
+• **Consistency**: At current gold prices (~₹7,500–₹8,000/g), this is a manageable, disciplined way to accumulate tangible value without derailing your other financial goals.`;
+  }
+
+  // ── Specific Real-World / Cricket / Vaibhav Suryavanshi Queries ──
+  if (text.includes('vaibhav') || text.includes('suryawanshi') || text.includes('cricket') || text.includes('match') || text.includes('score')) {
+    return `Vaibhav Suryavanshi is the 13-year-old batting sensation who made headlines scoring a 58-ball century for India U-19 and becoming the youngest-ever player bought in the IPL auction (by Rajasthan Royals for ₹1.10 Cr)!
+
+While live sports scores aren't tracked inside my financial dashboard, I can certainly help you hit centuries with your personal financial goals, investments, or monthly budgets whenever you're ready!`;
+  }
+
   // ── Non-finance filter ──
-  const nonFinanceWords = ['weather', 'recipe', 'movie', 'game', 'football', 'cricket', 'who is', 'python code', 'java code', 'song', 'joke', 'tell me a story'];
+  const nonFinanceWords = ['weather', 'recipe', 'movie', 'game', 'football', 'who is', 'python code', 'java code', 'song', 'joke', 'tell me a story'];
   const financeWords = ['sip', 'invest', 'rupee', 'rs', '₹', 'money', 'budget', 'expense', 'income', 'bank', 'tax', 'loan', 'cost', 'pay', 'buy', 'afford', 'save', 'saving', 'salary', 'emi', 'fd', 'mutual', 'stock', 'nifty', 'lakh', 'crore', 'interest', 'return', 'profit', 'loss', 'debt', 'credit', 'insurance', 'goal', 'plan', 'month', 'year', 'spend', 'finance', 'wealth', 'portfolio', 'asset', 'profile', 'age', 'risk', 'retire', 'allocation'];
   const isNonFinance = nonFinanceWords.some(k => text.includes(k)) && !financeWords.some(k => text.includes(k));
 
   if (isNonFinance) {
-    return ` FinMitra AI Assistant: I specialize in personal finance, investments, budgets, savings, and wealth management. Please ask me a finance-related question!`;
+    return `That's an interesting question! While my primary specialty is managing your personal wealth, investments, and expenses, I'm always here to help you strategize your finances, evaluate budgets, or plan your savings goals whenever you need.`;
   }
 
   // ── User Profile & Financial Persona Query ──

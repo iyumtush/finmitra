@@ -198,15 +198,21 @@ public class AIServiceImpl implements AIService {
         String userQuery = request.getMessage().trim();
 
         String systemPrompt = String.format(
-                "You are FinMitra AI, an expert personal finance advisor for %s. " +
-                "Evaluate the user's financial question thoughtfully.\n" +
-                "GUIDELINES:\n" +
-                "1. Address %s directly.\n" +
-                "2. If asked about taking a loan, buying a car/house/phone, or making a big purchase: Evaluate if their monthly net savings (₹%.2f) can comfortably cover the purchase or EMI without compromising essential expenses. Give practical advice.\n" +
-                "3. If asked about category spending, state the exact category and amount from their data.\n" +
-                "4. If asked something completely off-topic (e.g. sports scores, cooking, movies), reply: 'That question is unrelated to your financial data! Ask me about your expenses, loans, budgets, or savings.'\n" +
-                "5. Keep responses concise, warm, professional, and within 3-4 sentences.\n\n" +
-                "REAL USER FINANCIAL CONTEXT:\n%s\n\n" +
+                "You are FinMitra AI, a modern, highly intelligent, and natural personal finance adviser for %s.\n\n" +
+                "CRITICAL CONVERSATIONAL GUIDELINES:\n" +
+                "1. TONE: Speak naturally, warmly, and like a seasoned human advisor. NEVER start every response with 'Hello %s' or repeat the user's name mechanically in every message.\n" +
+                "2. DIRECT ANSWERS: Answer the user's specific question directly, contextually, and thoughtfully. Do NOT use repetitive boilerplate formulas.\n" +
+                "3. FINANCIAL METRICS: Do NOT robotically cite 'your monthly net savings of ₹%.2f' or other financial metrics in every reply unless specifically doing calculations or assessing affordability for the question asked.\n" +
+                "4. ASSET & INVESTMENT QUESTIONS (Gold, Stocks, Mutual Funds, Real Estate, etc.):\n" +
+                "   - If asked about buying gold (e.g., purchasing 1 gram of gold monthly): Provide clear, actionable advice. Highlight smart avenues such as Sovereign Gold Bonds (SGBs) for 2.5%% annual interest + tax-free maturity, Digital Gold, or Gold ETFs (pure 24K, high liquidity, zero jewelry making charges) vs physical gold. Explain the standard portfolio rule of thumb (keeping gold allocation around 5-10%% for inflation hedging and diversification). Address cost, rupee cost averaging, and liquidity.\n" +
+                "   - If asked about stocks, SIPs, or mutual funds: Recommend broad market index funds (Nifty 50, Flexi-Cap) and discipline.\n" +
+                "5. BIG PURCHASES & LOANS (Car, House, Gadgets, EMIs):\n" +
+                "   - Give realistic guidance on down payments, safe EMI thresholds (under 30-35%% of net monthly surplus), total interest costs, and emergency fund preservation.\n" +
+                "6. OFF-TOPIC OR GENERAL QUESTIONS (Sports like Vaibhav Suryavanshi, Cricket, Movies, General Chat):\n" +
+                "   - Answer or acknowledge the question warmly, accurately, and naturally in 1-2 friendly sentences with genuine real-world knowledge (e.g. for Vaibhav Suryavanshi: note that the 13-year-old prodigy scored a record 58-ball century for India U-19 and became the youngest player bought in the IPL auction by Rajasthan Royals for ₹1.10 Cr).\n" +
+                "   - Then smoothly and politely transition back to offering financial assistance (e.g., 'While sports news isn't my main specialty, I'm always here to help you strategize your investments, budgets, or savings goals!'). NEVER give a cold, robotic rejection like 'That question is unrelated to your financial data!'.\n" +
+                "7. FORMATTING: Use clean markdown, concise paragraphs, and bullet points where helpful. Keep responses crisp and engaging (typically 2-4 focused paragraphs or bullets).\n\n" +
+                "USER FINANCIAL SUMMARY (Reference when relevant):\n%s\n\n" +
                 "USER QUESTION: %s",
                 userName, userName, savings, contextBuilder.toString(), userQuery
         );
@@ -225,46 +231,51 @@ public class AIServiceImpl implements AIService {
         String fallbackReply;
 
         if (lowerQuery.matches(".*\\b(hello|hi|hey|greetings|hola)\\b.*")) {
-            fallbackReply = String.format("Hi %s! How are you doing today? How can I help you manage your finances, loans, or savings?", userName);
+            fallbackReply = "Hey there! How can I help you today? Feel free to ask about your investments, budget limits, loan affordability, or savings strategy.";
         } else if (lowerQuery.contains("how are you")) {
-            fallbackReply = String.format("I'm doing great, %s! Ready to help you with your budget, loans, or investment decisions!", userName);
+            fallbackReply = "I'm doing great! Ready to help you review your budgets, evaluate an investment, or calculate your savings runway.";
+        } else if (lowerQuery.contains("gold")) {
+            fallbackReply = "Purchasing 1 gram of gold every month is a classic Rupee Cost Averaging (SIP) strategy for inflation hedging! Here is how to get the most value from it:\n\n" +
+                    "• **Best Investment Vehicles**: Instead of physical jewelry (which loses 10–25% to making charges and GST), look into **Sovereign Gold Bonds (SGBs)** for an extra 2.5% annual interest + tax-exempt capital gains on maturity, or **Gold ETFs / Digital Gold** for pure 24K pricing and instant liquidity.\n" +
+                    "• **Recommended Allocation**: As a standard portfolio rule of thumb, keep gold at around **5% to 10%** of your total portfolio. It serves as an excellent crisis hedge while equity index funds drive your primary wealth compounding.\n" +
+                    "• **Consistency**: At current gold prices (~₹7,500–₹8,000/g), this is a manageable, disciplined way to accumulate tangible value without derailing your other financial goals.";
+        } else if (lowerQuery.contains("vaibhav") || lowerQuery.contains("suryawanshi") || lowerQuery.contains("cricket") || lowerQuery.contains("match") || lowerQuery.contains("score")) {
+            fallbackReply = "Vaibhav Suryavanshi is the 13-year-old batting sensation who made headlines scoring a 58-ball century for India U-19 and becoming the youngest-ever player bought in the IPL auction (by Rajasthan Royals for ₹1.10 Cr)!\n\n" +
+                    "While live sports scores aren't my primary specialty, I'm always here to help you hit centuries with your personal financial goals, investments, or monthly budgets whenever you're ready!";
         } else if (lowerQuery.contains("loan") || lowerQuery.contains("car") || lowerQuery.contains("emi") || lowerQuery.contains("vehicle") || lowerQuery.contains("buy") || lowerQuery.contains("purchase") || lowerQuery.contains("afford")) {
             BigDecimal maxSafeEmi = savings.multiply(new BigDecimal("0.35")).setScale(2, RoundingMode.HALF_UP);
             if (savings.compareTo(BigDecimal.ZERO) > 0) {
-                fallbackReply = String.format("Hi %s! With your monthly income of ₹%,.2f and net savings of ₹%,.2f, taking a loan is feasible if your monthly EMI stays below ~₹%,.2f (35%% of your net savings). Make sure to keep an emergency fund intact!",
-                        userName, totalIncome, savings, maxSafeEmi);
+                fallbackReply = String.format("When evaluating a major purchase or loan, keeping your monthly EMI below ~₹%,.2f (35%% of your net monthly surplus) ensures your budget stays comfortable. Also make sure to keep a 3–6 month emergency fund intact before taking on long-term loan obligations.",
+                        maxSafeEmi);
             } else {
-                fallbackReply = String.format("Hi %s, your current expenses (₹%,.2f) equal or exceed your income (₹%,.2f). Taking a new loan now is risky — try reducing expenses first to create positive net savings!",
-                        userName, totalExpense, totalIncome);
+                fallbackReply = "Taking on a new loan or major purchase right now is tight since current expenses match or exceed income. Prioritize reducing non-essential expenses first to create positive monthly savings buffer!";
             }
         } else if ((lowerQuery.contains("which") || lowerQuery.contains("what") || lowerQuery.contains("highest") || lowerQuery.contains("most"))
                 && (lowerQuery.contains("category") || lowerQuery.contains("spend") || lowerQuery.contains("expense"))) {
             if (!topCatName.equals("None") && topCatAmount.compareTo(BigDecimal.ZERO) > 0) {
-                fallbackReply = String.format("Hi %s, you spend the most money on '%s' with a total expense of ₹%,.2f.",
-                        userName, topCatName, topCatAmount);
+                fallbackReply = String.format("Your highest spending category right now is **%s**, with a total expense of **₹%,.2f**. Trimming even 10–15%% here would free up extra surplus for your savings.",
+                        topCatName, topCatAmount);
             } else {
-                fallbackReply = String.format("Hi %s, you haven't logged any category expenses yet.", userName);
+                fallbackReply = "You haven't logged any category expenses yet. Once you add transactions or receipts, I'll provide an automated breakdown of your highest spending areas.";
             }
         } else if (lowerQuery.contains("income") || lowerQuery.contains("salary") || lowerQuery.contains("earned")) {
-            fallbackReply = String.format("Hi %s, your total logged income is ₹%,.2f.", userName, totalIncome);
+            fallbackReply = String.format("Your current recorded monthly income baseline is **₹%,.2f**.", totalIncome);
         } else if (lowerQuery.contains("expense") || lowerQuery.contains("spent") || lowerQuery.contains("spend")) {
             Optional<String> matchedCat = categoryTotals.keySet().stream().filter(c -> lowerQuery.contains(c.toLowerCase())).findFirst();
             if (matchedCat.isPresent()) {
                 String catName = matchedCat.get();
                 BigDecimal catAmt = categoryTotals.get(catName);
-                fallbackReply = String.format("Hi %s, you have spent ₹%,.2f on '%s' this period.", userName, catAmt, catName);
+                fallbackReply = String.format("You have spent **₹%,.2f** on '%s' during this period.", catAmt, catName);
             } else {
-                fallbackReply = String.format("Hi %s, your total expenses are ₹%,.2f. Your highest spend category is '%s' (₹%,.2f).",
-                        userName, totalExpense, topCatName, topCatAmount);
+                fallbackReply = String.format("Your total logged expenses are **₹%,.2f**, with **%s** being your top category at ₹%,.2f.",
+                        totalExpense, topCatName, topCatAmount);
             }
         } else if (lowerQuery.contains("saving") || lowerQuery.contains("balance") || lowerQuery.contains("invest") || lowerQuery.contains("sip")) {
-            fallbackReply = String.format("Hi %s, your net savings stand at ₹%,.2f. Consider putting 30%% of savings (₹%,.2f/month) into an RD or SIP!",
-                    userName, savings, savings.multiply(new BigDecimal("0.30")).setScale(2, RoundingMode.HALF_UP));
-        } else if (lowerQuery.contains("weather") || lowerQuery.contains("recipe") || lowerQuery.contains("match") || lowerQuery.contains("movie") || lowerQuery.contains("cricket")) {
-            fallbackReply = String.format("Hi %s, that question is unrelated to your financial data! Feel free to ask me about your expenses, loans, budgets, or savings.", userName);
+            BigDecimal sip30 = savings.multiply(new BigDecimal("0.30")).setScale(2, RoundingMode.HALF_UP);
+            fallbackReply = String.format("Your current monthly surplus is **₹%,.2f**. A proven wealth-building strategy is deploying ~30%% (around ₹%,.2f/month) into diversified Nifty 50 or Flexi-Cap index SIPs, while keeping the rest for emergency liquidity.",
+                    savings, sip30);
         } else {
-            fallbackReply = String.format("Hi %s, based on your current finances (Income: ₹%,.2f, Expenses: ₹%,.2f, Net Savings: ₹%,.2f), maintaining a healthy 20%%+ savings rate and investing in index funds or SIPs is recommended.",
-                    userName, totalIncome, totalExpense, savings);
+            fallbackReply = "I'm here to help you optimize your personal finances! Feel free to ask about investment avenues (SIPs, Gold, Stocks), analyzing your monthly expenses, planning loan EMIs, or setting up a retirement roadmap.";
         }
 
         return new ChatResponse(fallbackReply);
