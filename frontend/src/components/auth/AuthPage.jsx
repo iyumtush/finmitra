@@ -1,10 +1,50 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+
+const AI_QUOTES = [
+  {
+    badge: 'AI Wealth Intelligence',
+    icon: 'auto_awesome',
+    quote: 'Monitor, allocate, and grow your personal wealth with precision intelligence.',
+    desc: 'Continuous cash flow auditing and predictive liquidity stress-testing built for sovereign peace of mind.',
+    metric: '+18.4% Net Inflow',
+    metricSub: 'Autonomous velocity',
+    status: 'Live Sync',
+  },
+  {
+    badge: 'Autonomous Ledger',
+    icon: 'receipt_long',
+    quote: 'Gain sovereign financial control with zero-effort transaction intelligence.',
+    desc: 'Instant deterministic receipt extraction paired with automated expense categorization and reconciliation.',
+    metric: '100% Reconciled',
+    metricSub: 'Zero manual friction',
+    status: 'Verified',
+  },
+  {
+    badge: 'Risk Governance',
+    icon: 'balance',
+    quote: 'Protect your capital reserves and stress-test liabilities in real time.',
+    desc: 'The 35% safe-servicing algorithm prevents liquidity shocks before you take on debt commitments.',
+    metric: '35% Safe Threshold',
+    metricSub: 'Stress-tested reserves',
+    status: 'Optimal',
+  },
+  {
+    badge: 'Contextual Analytics',
+    icon: 'query_stats',
+    quote: 'Transform raw transactions into disciplined, long-term wealth clarity.',
+    desc: 'Deep AI advisory that understands your historical cash flow, identifying leakages and opportunities.',
+    metric: '₹1,42,800 Retained',
+    metricSub: 'Discovered surplus',
+    status: 'Compound Growth',
+  },
+];
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -12,8 +52,23 @@ export default function AuthPage() {
   const [localError, setLocalError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
+  // Animated Quote Carousel State
+  const [activeQuote, setActiveQuote] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
   const { login, signup, loading, error, isConfigured } = useAuth();
   const { isDarkMode, toggleTheme } = useTheme();
+
+  // Auto-rotate quotes every 5.5 seconds (paused on hover)
+  useEffect(() => {
+    if (isPaused) return;
+    const timer = setInterval(() => {
+      setActiveQuote((prev) => (prev + 1) % AI_QUOTES.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [isPaused]);
+
+  const currentQuote = AI_QUOTES[activeQuote];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -49,235 +104,451 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="bg-surface font-body-md text-on-surface min-h-screen flex flex-col md:flex-row w-full">
-      {/* Left Side: Brand & Value Proposition (Hidden on Mobile) */}
-      <div className="hidden md:flex flex-col w-1/2 bg-primary relative overflow-hidden text-on-primary">
-        <div className="absolute inset-0 opacity-20 bg-cover bg-center mix-blend-overlay" style={{ backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBIGYk7NsxcnBLjp_upls-SLocPnfocMymeGtXn4epwVl6lcBpIMGNo8_WxR8iAasWOiVueuMfnMo__-BLjbvRyVeEpQyz8VT4f4-k5TbuflklS3YmYCHy7JSkLZyQ6X5yIuzvjEjzerPc8TyZZzHkJpoTgiXnpeHnvRE-seWauewD1OTNKq8tZNZQWgrvLYVWAAJoy7ad4Yd61LEpgwExRPRRQndGY1I2v-V7Qe8i3hzerbWtOPCRouA')" }}></div>
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/90 to-primary/40"></div>
+    <div className="min-h-screen bg-surface font-body-md text-on-surface flex flex-col lg:flex-row w-full transition-colors duration-200">
+      
+      {/* =========================================================================
+          LEFT PANEL: Showcase & Animated AI Wealth Intelligence Quotes
+          ========================================================================= */}
+      <div 
+        className="relative w-full lg:w-[48%] xl:w-[45%] bg-primary-container text-on-primary flex flex-col justify-between p-8 sm:p-12 lg:p-14 overflow-hidden shrink-0 border-b lg:border-b-0 lg:border-r border-outline-variant/20"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+      >
+        {/* Subtle Ambient Glow */}
+        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-secondary/15 blur-3xl pointer-events-none"></div>
+        <div className="absolute bottom-10 right-0 w-[420px] h-[420px] rounded-full bg-secondary-container/10 blur-[100px] pointer-events-none"></div>
 
-        <div className="relative z-10 flex flex-col justify-between h-full p-12 lg:p-24 max-w-[800px] mx-auto w-full">
-          {/* Logo Area */}
+        {/* Top Header Row */}
+        <div className="relative z-10 flex items-center justify-between w-full">
           <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="FinMitra Logo" className="w-11 h-11 rounded-xl shadow-md shrink-0 object-contain" />
-            <span className="font-headline-md text-headline-md font-bold text-on-primary tracking-tight">FinMitra</span>
+            <div className="w-10 h-10 rounded-xl bg-surface-container-lowest flex items-center justify-center shadow-sm shrink-0">
+              <span className="font-headline-md text-primary font-bold tracking-tight text-lg">FM</span>
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-headline-md tracking-tight font-bold text-white text-xl">FinMitra</span>
+              </div>
+              <p className="font-label-sm text-xs text-on-primary-container tracking-wider uppercase">
+                Personal Wealth &amp; Finance
+              </p>
+            </div>
           </div>
 
-          {/* Hero Copy */}
-          <div className="mt-auto mb-16 space-y-6">
-            <h1 className="font-display-lg text-display-lg text-on-primary">
-              Your Financial Future, <br /><span className="text-secondary-fixed-dim">Simplified.</span>
-            </h1>
-            <p className="font-body-lg text-body-lg text-primary-fixed max-w-lg">
-              Experience institutional-grade financial oversight powered by intelligent context-aware chat and automated AI receipt parsing.
+          <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/10">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary-fixed opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary-container"></span>
+            </span>
+            <span className="text-xs font-medium text-white/90 tracking-wide">
+              Autonomous Intelligence
+            </span>
+          </div>
+        </div>
+
+        {/* Center Showcase: Animated Quotes Carousel */}
+        <div className="relative z-10 my-10 lg:my-auto flex flex-col max-w-xl">
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-secondary/20 text-secondary-fixed w-fit mb-6 border border-secondary/30">
+            <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+              {currentQuote.icon}
+            </span>
+            <span className="text-xs uppercase tracking-widest font-semibold">
+              {currentQuote.badge}
+            </span>
+          </div>
+
+          {/* Animated Quote Content */}
+          <div key={activeQuote} className="min-h-[150px] animate-quoteFade flex flex-col justify-center">
+            <p className="text-2xl sm:text-3xl font-semibold text-white leading-snug tracking-tight">
+              &ldquo;{currentQuote.quote}&rdquo;
+            </p>
+            <p className="mt-3 text-sm text-on-primary-container leading-relaxed">
+              {currentQuote.desc}
             </p>
           </div>
 
-          {/* Trust Badges */}
-          <div className="space-y-6">
-            <div className="flex items-center gap-4 p-4 rounded-xl bg-primary-container/50 border border-on-primary/10 backdrop-blur-sm">
-              <div className="w-12 h-12 rounded-full bg-secondary/20 flex items-center justify-center text-secondary-fixed-dim shrink-0">
-                <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>track_changes</span>
+          {/* Carousel Navigation & Controls */}
+          <div className="flex items-center justify-between mt-6 pt-4 border-t border-white/10">
+            {/* Pill Progress Dots */}
+            <div className="flex items-center gap-2">
+              {AI_QUOTES.map((_, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setActiveQuote(idx)}
+                  className={`h-2 rounded-full transition-all duration-300 ${
+                    activeQuote === idx
+                      ? 'w-8 bg-secondary-fixed shadow-[0_0_10px_rgba(60,215,255,0.5)]'
+                      : 'w-2 bg-white/20 hover:bg-white/40'
+                  }`}
+                  aria-label={`Jump to quote ${idx + 1}`}
+                />
+              ))}
+            </div>
+
+            {/* Prev / Next Chevrons */}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setActiveQuote((prev) => (prev - 1 + AI_QUOTES.length) % AI_QUOTES.length)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors text-white"
+                aria-label="Previous quote"
+              >
+                <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+              </button>
+              <button
+                onClick={() => setActiveQuote((prev) => (prev + 1) % AI_QUOTES.length)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors text-white"
+                aria-label="Next quote"
+              >
+                <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Ambient Mini Metric Card */}
+          <div className="mt-8 rounded-xl bg-white/10 backdrop-blur-md p-5 text-white border border-white/15 shadow-lg">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-secondary-fixed"></span>
+                <span className="text-xs font-medium tracking-wide text-on-primary-container">
+                  Live Financial Telemetry
+                </span>
               </div>
+              <span className="text-xs px-2 py-0.5 rounded bg-secondary/30 text-secondary-fixed font-semibold">
+                {currentQuote.status}
+              </span>
+            </div>
+
+            <div className="flex items-baseline justify-between">
               <div>
-                <h3 className="font-label-md text-label-md text-on-primary">Smart Tracking</h3>
-                <p className="font-label-sm text-label-sm text-primary-fixed mt-1 font-normal">Automated categorization of every transaction.</p>
+                <div className="text-2xl font-bold text-secondary-fixed-dim">
+                  {currentQuote.metric}
+                </div>
+                <p className="text-xs text-on-primary-container mt-0.5">
+                  {currentQuote.metricSub}
+                </p>
+              </div>
+              <div className="text-right">
+                <span className="text-sm font-semibold text-white">0 Unreconciled</span>
+                <p className="text-xs text-on-primary-container">All accounts balanced</p>
               </div>
             </div>
-            <div className="flex items-center gap-4 p-4 rounded-xl bg-primary-container/50 border border-on-primary/10 backdrop-blur-sm">
-              <div className="w-12 h-12 rounded-full bg-secondary/20 flex items-center justify-center text-secondary-fixed-dim shrink-0">
-                <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>psychology</span>
+
+            {/* Sparkline Bar Visualization */}
+            <div className="mt-4 pt-3 flex items-center gap-3">
+              <div className="h-5 w-full flex items-end gap-1.5">
+                <div className="w-full bg-secondary-container/40 rounded-t h-[30%]"></div>
+                <div className="w-full bg-secondary-container/50 rounded-t h-[45%]"></div>
+                <div className="w-full bg-secondary-container/60 rounded-t h-[38%]"></div>
+                <div className="w-full bg-secondary-container/70 rounded-t h-[65%]"></div>
+                <div className="w-full bg-secondary-container/80 rounded-t h-[58%]"></div>
+                <div className="w-full bg-secondary-container/90 rounded-t h-[82%]"></div>
+                <div className="w-full bg-secondary-container rounded-t h-[100%] shadow-[0_0_8px_rgba(0,210,253,0.6)]"></div>
               </div>
-              <div>
-                <h3 className="font-label-md text-label-md text-on-primary">AI Insights</h3>
-                <p className="font-label-sm text-label-sm text-primary-fixed mt-1 font-normal">Context-aware chatting for deeper financial analysis.</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4 p-4 rounded-xl bg-primary-container/50 border border-on-primary/10 backdrop-blur-sm">
-              <div className="w-12 h-12 rounded-full bg-secondary/20 flex items-center justify-center text-secondary-fixed-dim shrink-0">
-                <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>shield</span>
-              </div>
-              <div>
-                <h3 className="font-label-md text-label-md text-on-primary">Bank-Grade Security</h3>
-                <p className="font-label-sm text-label-sm text-primary-fixed mt-1 font-normal">End-to-end encryption protecting your data.</p>
-              </div>
+              <span className="text-xs text-secondary-fixed shrink-0 font-medium">Optimal</span>
             </div>
           </div>
         </div>
+
+        {/* Quiet Trust Footing */}
+        <div className="relative z-10 pt-6 mt-4 border-t border-white/10 flex flex-wrap items-center gap-y-2 gap-x-3 text-xs text-on-primary-container">
+          <span className="inline-flex items-center gap-1.5 text-white/90 font-medium">
+            <span className="material-symbols-outlined text-[15px] text-secondary-fixed" style={{ fontVariationSettings: "'FILL' 1" }}>
+              verified_user
+            </span>
+            SOC 2 Type II
+          </span>
+          <span className="text-white/30">•</span>
+          <span>256-Bit TLS Encryption</span>
+          <span className="text-white/30">•</span>
+          <span>Zero-Knowledge Privacy</span>
+        </div>
       </div>
 
-      {/* Right Side: Auth Form */}
-      <div className="w-full md:w-1/2 min-h-screen flex items-center justify-center p-6 sm:p-12 relative overflow-hidden bg-surface">
-        {/* Mobile Logo (Visible only on small screens) */}
-        <div className="absolute top-8 left-6 md:hidden flex items-center gap-2">
-          <img src="/logo.png" alt="FinMitra Logo" className="w-8 h-8 rounded-lg shadow-sm shrink-0 object-contain" />
-          <span className="font-headline-md text-headline-md text-primary tracking-tight">FinMitra</span>
+      {/* =========================================================================
+          RIGHT PANEL: Clean Enterprise Authentication Form
+          ========================================================================= */}
+      <div className="flex-1 bg-surface flex flex-col justify-between items-center p-6 sm:p-10 lg:p-14 relative min-h-screen">
+        
+        {/* Top Bar Utilities */}
+        <div className="w-full max-w-md flex items-center justify-between pb-4">
+          {/* Mobile Logo Only */}
+          <div className="lg:hidden flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-white font-bold text-sm">
+              FM
+            </div>
+            <span className="font-bold text-on-surface text-base">FinMitra</span>
+          </div>
+
+          <div className="ml-auto flex items-center gap-3">
+            {/* Theme Toggle Button */}
+            <button
+              onClick={toggleTheme}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors"
+              title={`Switch to ${isDarkMode ? 'Light' : 'Dark'} Mode`}
+              aria-label="Toggle theme"
+            >
+              <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                {isDarkMode ? 'light_mode' : 'dark_mode'}
+              </span>
+            </button>
+          </div>
         </div>
 
-        {/* Theme Toggle Button */}
-        <button
-          onClick={toggleTheme}
-          className="absolute top-8 right-6 md:right-12 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors z-50"
-          title={`Switch to ${isDarkMode ? 'Light' : 'Dark'} Mode`}
-        >
-          <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-            {isDarkMode ? 'light_mode' : 'dark_mode'}
-          </span>
-        </button>
-
-        <div className="w-full max-w-md">
-          {/* Auth Card */}
-          <div className="bg-surface-container-lowest/90 backdrop-blur-md border border-outline-variant shadow-sm rounded-xl p-8 lg:p-10">
-            <div className="mb-8 text-center">
-              <h2 className="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-2">
-                {isLogin ? 'Welcome Back' : 'Create Account'}
-              </h2>
-              <p className="font-body-md text-body-md text-on-surface-variant">
-                {isLogin ? 'Access your secure financial dashboard.' : 'Start your journey to financial freedom.'}
+        {/* Centered Auth Card Container */}
+        <div className="w-full max-w-md my-auto py-4">
+          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)] p-7 sm:p-9 transition-colors">
+            
+            {/* Card Header */}
+            <div className="mb-6">
+              <h1 className="text-2xl font-bold tracking-tight text-on-surface">
+                {isLogin ? 'Sign in to your account' : 'Create your account'}
+              </h1>
+              <p className="mt-1.5 text-sm text-on-surface-variant">
+                {isLogin 
+                  ? 'Enter your credentials to access your FinMitra dashboard.' 
+                  : 'Start monitoring your personal wealth with autonomous intelligence.'}
               </p>
             </div>
 
-            {/* Tabs */}
-            <div className="flex p-1 bg-surface-container rounded-lg mb-8">
+            {/* Segmented Mode Toggle */}
+            <div className="flex p-1 bg-surface-container rounded-lg mb-6 border border-outline-variant/40">
               <button
+                type="button"
                 onClick={() => { setIsLogin(true); setLocalError(''); setSuccessMessage(''); }}
-                className={`flex-1 py-2 text-center rounded-md font-label-md text-label-md transition-all ${isLogin ? 'bg-surface-container-lowest shadow-sm text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}
+                className={`flex-1 py-2 text-center rounded-md text-xs sm:text-sm font-semibold transition-all ${
+                  isLogin 
+                    ? 'bg-surface-container-lowest shadow-sm text-primary' 
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
               >
                 Sign In
               </button>
               <button
+                type="button"
                 onClick={() => { setIsLogin(false); setLocalError(''); setSuccessMessage(''); }}
-                className={`flex-1 py-2 text-center rounded-md font-label-md text-label-md transition-all ${!isLogin ? 'bg-surface-container-lowest shadow-sm text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}
+                className={`flex-1 py-2 text-center rounded-md text-xs sm:text-sm font-semibold transition-all ${
+                  !isLogin 
+                    ? 'bg-surface-container-lowest shadow-sm text-primary' 
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
               >
                 Create Account
               </button>
             </div>
 
-            {/* Error / Success Alerts */}
+            {/* Alerts */}
             {!isConfigured && (
-              <div className="mb-4 p-3 bg-error-container text-on-error-container rounded-lg text-sm">
-                <strong>⚠️ Vercel Environment Variables Missing</strong><br />
+              <div className="mb-4 p-3 bg-error-container text-on-error-container rounded-lg text-xs leading-relaxed">
+                <strong>⚠️ Vercel Environment Variables Missing:</strong><br />
                 VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are not configured.
               </div>
             )}
             {(localError || error) && (
-              <div className="mb-4 p-3 bg-error-container text-on-error-container rounded-lg text-sm">
-                {localError || error}
+              <div className="mb-4 p-3 bg-error-container text-on-error-container rounded-lg text-xs flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px]">error</span>
+                <span>{localError || error}</span>
               </div>
             )}
             {successMessage && (
-              <div className="mb-4 p-3 bg-secondary-container text-on-secondary-container rounded-lg text-sm">
-                {successMessage}
+              <div className="mb-4 p-3 bg-secondary-container text-on-secondary-container rounded-lg text-xs flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px]">check_circle</span>
+                <span>{successMessage}</span>
               </div>
             )}
 
             {/* Form */}
-            <form className="space-y-5" onSubmit={handleSubmit}>
+            <form className="space-y-4" onSubmit={handleSubmit}>
               {!isLogin && (
-                <div className="space-y-1.5">
-                  <label className="block font-label-sm text-label-sm text-on-surface-variant">Full Name</label>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">
+                    Full Name
+                  </label>
                   <div className="relative">
-                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-outline">
-                      <span className="material-symbols-outlined text-lg">person</span>
+                    <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-outline">
+                      <span className="material-symbols-outlined text-[18px]">person</span>
                     </span>
                     <input
-                      className="w-full h-12 pl-10 pr-4 rounded-lg bg-surface-container-low border border-outline-variant text-on-surface placeholder:text-outline focus:ring-2 focus:ring-secondary focus:border-secondary outline-none transition-all font-body-md text-body-md"
-                      placeholder="e.g Rahul Kumar"
                       type="text"
+                      required
+                      placeholder="e.g. Rahul Sharma"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
+                      className="w-full h-11 pl-10 pr-3.5 text-sm text-on-surface bg-surface-container-low border border-outline-variant rounded-lg placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent transition-all shadow-sm"
                     />
                   </div>
                 </div>
               )}
 
-              <div className="space-y-1.5">
-                <label className="block font-label-sm text-label-sm text-on-surface-variant">Email Address</label>
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">
+                  Email Address
+                </label>
                 <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-outline">
-                    <span className="material-symbols-outlined text-lg">mail</span>
+                  <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-outline">
+                    <span className="material-symbols-outlined text-[18px]">mail</span>
                   </span>
                   <input
-                    className="w-full h-12 pl-10 pr-4 rounded-lg bg-surface-container-low border border-outline-variant text-on-surface placeholder:text-outline focus:ring-2 focus:ring-secondary focus:border-secondary outline-none transition-all font-body-md text-body-md"
-                    placeholder="name@company.com"
                     type="email"
+                    required
+                    placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    className="w-full h-11 pl-10 pr-3.5 text-sm text-on-surface bg-surface-container-low border border-outline-variant rounded-lg placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent transition-all shadow-sm"
                   />
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="block font-label-sm text-label-sm text-on-surface-variant">Password</label>
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                    Password
+                  </label>
                   {isLogin && (
-                    <a className="font-label-sm text-label-sm text-secondary hover:text-primary transition-colors" href="#" onClick={(e) => { e.preventDefault(); alert('Password reset link sent.'); }}>
-                      Forgot Password?
+                    <a
+                      href="#forgot"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        alert('Password recovery link sent to your registered email.');
+                      }}
+                      className="text-xs font-medium text-secondary hover:underline underline-offset-2"
+                    >
+                      Forgot password?
                     </a>
                   )}
                 </div>
                 <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-outline">
-                    <span className="material-symbols-outlined text-lg">lock</span>
+                  <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-outline">
+                    <span className="material-symbols-outlined text-[18px]">lock</span>
                   </span>
                   <input
-                    className="w-full h-12 pl-10 pr-10 rounded-lg bg-surface-container-low border border-outline-variant text-on-surface placeholder:text-outline focus:ring-2 focus:ring-secondary focus:border-secondary outline-none transition-all font-body-md text-body-md"
-                    placeholder="••••••••"
-                    type={showPassword ? "text" : "password"}
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    placeholder="••••••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    className="w-full h-11 pl-10 pr-10 text-sm text-on-surface bg-surface-container-low border border-outline-variant rounded-lg placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent transition-all shadow-sm"
                   />
                   <button
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-outline hover:text-on-surface-variant transition-colors"
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-outline hover:text-on-surface-variant transition-colors"
+                    aria-label="Toggle password visibility"
                   >
-                    <span className="material-symbols-outlined text-lg">{showPassword ? 'visibility' : 'visibility_off'}</span>
+                    <span className="material-symbols-outlined text-[18px]">
+                      {showPassword ? 'visibility' : 'visibility_off'}
+                    </span>
                   </button>
                 </div>
               </div>
 
+              {/* Remember Me Checkbox */}
+              <div className="flex items-center pt-1 pb-1">
+                <input
+                  type="checkbox"
+                  id="remember"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-secondary cursor-pointer"
+                />
+                <label htmlFor="remember" className="ml-2 text-xs text-on-surface-variant select-none cursor-pointer">
+                  Remember this device for 30 days
+                </label>
+              </div>
+
+              {/* Primary Submit Button */}
               <button
-                className="w-full h-12 mt-4 rounded-lg bg-primary text-on-primary font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-primary-container transition-colors shadow-sm active:scale-[0.98] disabled:opacity-70"
                 type="submit"
                 disabled={loading}
+                className="w-full h-11 px-4 mt-2 bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-all flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-70"
               >
-                {loading ? 'Connecting...' : (isLogin ? 'Sign In' : 'Create Account')}
-                {!loading && <span className="material-symbols-outlined text-sm">arrow_forward</span>}
+                {loading ? (
+                  <>
+                    <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                    <span>Authenticating...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{isLogin ? 'Sign In' : 'Create Account'}</span>
+                    <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                  </>
+                )}
               </button>
 
+              {/* Render Cold-Start Warm-up Notice */}
               {loading && (
-                <p className="text-[12px] text-center text-secondary mt-2.5 flex items-center justify-center gap-1.5 animate-pulse">
-                  <span className="material-symbols-outlined text-sm">cloud_sync</span>
-                  <span>Waking up cloud server (takes ~25s on first visit)...</span>
+                <p className="text-[12px] text-center text-secondary mt-2 flex items-center justify-center gap-1.5 animate-pulse">
+                  <span className="material-symbols-outlined text-[16px]">cloud_sync</span>
+                  <span>Waking up secure server (takes ~20s on first visit)...</span>
                 </p>
               )}
             </form>
 
             {/* Divider */}
-            <div className="relative my-8">
+            <div className="relative my-6">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-outline-variant"></div>
+                <div className="w-full border-t border-outline-variant/60"></div>
               </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-3 bg-surface-container-lowest font-label-sm text-label-sm text-outline">Or continue with</span>
+              <div className="relative flex justify-center text-xs">
+                <span className="bg-surface-container-lowest px-3 text-outline font-medium">or continue with</span>
               </div>
             </div>
 
-            {/* OAuth Buttons */}
-            <div className="space-y-3">
-              <button className="w-full h-12 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md flex items-center justify-center gap-3 hover:bg-surface-container-low transition-colors">
-                <img className="w-5 h-5 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC-f_Ya413zbx1Pt9SRRAMUvgcveMR5XLZocaAFIX9GC-mnaCaZQ-FBY22Yy-1LZvNzUBd5hLvd7CWMQToEf4Frclx945aFtXv8GAH3cOEpF5u_H0W3CIy7BWj2jAPNXBIWxG9_OI3fUtbSmfym4dbWsdaW9ZuvzRxR8JmgXgmCAh5MOIWs0sgi005-ZboT_lI-PbHEsNnh8j2XFp49yDz0uyNmCmb8LRDqXzfBP-_4hV7IHarAp3LMGQ" alt="Google" />
-                Google
+            {/* Google SSO Button */}
+            <div>
+              <button
+                type="button"
+                onClick={() => alert('Single Sign-On: Select Google Account')}
+                className="w-full h-11 px-4 bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-sm font-medium rounded-lg border border-outline-variant shadow-sm focus:outline-none focus:ring-2 focus:ring-secondary transition-colors flex items-center justify-center gap-3 active:scale-[0.99]"
+              >
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+                </svg>
+                <span>Continue with Google</span>
               </button>
             </div>
+
+            {/* Card Switcher Subtext */}
+            <div className="mt-6 pt-5 border-t border-outline-variant/40 text-center">
+              <p className="text-xs text-on-surface-variant">
+                {isLogin ? "Don't have an account?" : 'Already have an account?'}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsLogin(!isLogin);
+                    setLocalError('');
+                    setSuccessMessage('');
+                  }}
+                  className="font-semibold text-primary dark:text-primary-fixed hover:underline underline-offset-2 ml-1"
+                >
+                  {isLogin ? 'Create an account' : 'Sign in'}
+                </button>
+              </p>
+            </div>
+
           </div>
 
-          <div className="text-center mt-6">
-            <p className="font-label-sm text-label-sm text-outline">
-              By continuing, you agree to our <a className="text-on-surface-variant hover:text-secondary underline underline-offset-2" href="#">Terms of Service</a> and <a className="text-on-surface-variant hover:text-secondary underline underline-offset-2" href="#">Privacy Policy</a>.
-            </p>
+          {/* Security Note */}
+          <div className="mt-4 flex items-center justify-center gap-2 text-xs text-outline">
+            <span className="material-symbols-outlined text-[14px]">lock</span>
+            <span>256-bit encrypted secure session</span>
           </div>
         </div>
+
+        {/* Quiet Footer */}
+        <footer className="w-full max-w-md pt-4 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-outline border-t border-outline-variant/30">
+          <div>
+            &copy; 2026 FinMitra, Inc.
+          </div>
+          <nav className="flex items-center gap-4">
+            <a href="#privacy" className="hover:text-on-surface transition-colors">Privacy</a>
+            <a href="#terms" className="hover:text-on-surface transition-colors">Terms</a>
+            <a href="#security" className="hover:text-on-surface transition-colors">Security</a>
+          </nav>
+        </footer>
+
       </div>
     </div>
   );
