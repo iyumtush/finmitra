@@ -120,10 +120,12 @@ export default function AuthPage() {
 
         {/* Top Header Row */}
         <div className="relative z-10 flex items-center justify-between w-full">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-surface-container-lowest flex items-center justify-center shadow-sm shrink-0">
-              <span className="font-headline-md text-primary font-bold tracking-tight text-lg">FM</span>
-            </div>
+          <div className="flex items-center gap-3.5">
+            <img 
+              src="/logo.png" 
+              alt="FinMitra Logo" 
+              className="w-11 h-11 rounded-xl shadow-md shrink-0 object-contain bg-white/10 p-1 border border-white/20" 
+            />
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-headline-md tracking-tight font-bold text-white text-xl">FinMitra</span>
@@ -272,11 +274,13 @@ export default function AuthPage() {
         {/* Top Bar Utilities */}
         <div className="w-full max-w-md flex items-center justify-between pb-4">
           {/* Mobile Logo Only */}
-          <div className="lg:hidden flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-white font-bold text-sm">
-              FM
-            </div>
-            <span className="font-bold text-on-surface text-base">FinMitra</span>
+          <div className="lg:hidden flex items-center gap-2.5">
+            <img 
+              src="/logo.png" 
+              alt="FinMitra Logo" 
+              className="w-8 h-8 rounded-lg object-contain shadow-sm" 
+            />
+            <span className="font-bold text-on-surface text-base tracking-tight">FinMitra</span>
           </div>
 
           <div className="ml-auto flex items-center gap-3">
@@ -300,6 +304,17 @@ export default function AuthPage() {
             
             {/* Card Header */}
             <div className="mb-6">
+              <div className="flex items-center gap-3 mb-4">
+                <img 
+                  src="/logo.png" 
+                  alt="FinMitra Logo" 
+                  className="w-10 h-10 rounded-xl object-contain shadow-sm bg-surface-container-low p-1 border border-outline-variant/50" 
+                />
+                <div>
+                  <span className="font-bold text-on-surface text-lg tracking-tight block leading-tight">FinMitra</span>
+                  <span className="text-[11px] text-on-surface-variant uppercase tracking-wider font-medium">Wealth Portal</span>
+                </div>
+              </div>
               <h1 className="text-2xl font-bold tracking-tight text-on-surface">
                 {isLogin ? 'Sign in to your account' : 'Create your account'}
               </h1>
