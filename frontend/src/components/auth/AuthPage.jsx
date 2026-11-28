@@ -241,9 +241,16 @@ export default function AuthPage() {
                 type="submit"
                 disabled={loading}
               >
-                {loading ? 'Processing...' : (isLogin ? 'Sign In' : 'Create Account')}
+                {loading ? 'Connecting...' : (isLogin ? 'Sign In' : 'Create Account')}
                 {!loading && <span className="material-symbols-outlined text-sm">arrow_forward</span>}
               </button>
+
+              {loading && (
+                <p className="text-[12px] text-center text-secondary mt-2.5 flex items-center justify-center gap-1.5 animate-pulse">
+                  <span className="material-symbols-outlined text-sm">cloud_sync</span>
+                  <span>Waking up cloud server (takes ~25s on first visit)...</span>
+                </p>
+              )}
             </form>
 
             {/* Divider */}
