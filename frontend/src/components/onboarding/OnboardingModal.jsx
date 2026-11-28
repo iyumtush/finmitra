@@ -217,13 +217,8 @@ export default function OnboardingModal({ user, onComplete }) {
 
   if (loading) {
     return (
-      <div className="onboarding-backdrop">
-        <div className="onboarding-card p-4 overflow-hidden flex items-center justify-center">
-          <RupeeCoinLoader 
-            title="Calibrating Financial Intelligence..."
-            subtitle="Synthesizing all your answered questions into personalized AI wealth models."
-          />
-        </div>
+      <div className="onboarding-backdrop" style={{ background: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'blur(8px)' }}>
+        <RupeeCoinLoader />
       </div>
     );
   }

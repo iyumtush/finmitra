@@ -53,13 +53,9 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen bg-surface font-body-md text-on-surface flex flex-col lg:flex-row w-full transition-colors duration-200">
       
-      {/* 3D Flipping Rupee Coin Loader when authenticating */}
+      {/* Minimalist transparent loading overlay with small animated FinMitra logo */}
       {loading && (
-        <RupeeCoinLoader 
-          fullscreen
-          title={isLogin ? "Authenticating Session..." : "Creating Sovereign Account..."}
-          subtitle="Verifying cryptographic credentials and loading your financial ledger."
-        />
+        <RupeeCoinLoader fullscreen />
       )}
 
       {/* =========================================================================
