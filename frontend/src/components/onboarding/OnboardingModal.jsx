@@ -6,17 +6,17 @@ import { profileApi } from '../../api/profileApi';
 import RupeeCoinLoader from '../common/RupeeCoinLoader';
 import './OnboardingModal.css';
 
-const AVAILABLE_CATEGORIES = [
-  { value: 'Food', label: 'Food & Dining' },
-  { value: 'Travel & Transport', label: 'Travel & Transport' },
-  { value: 'Online Shopping', label: 'Online Shopping' },
-  { value: 'Entertainment', label: 'Entertainment & Leisure' },
-  { value: 'Utilities', label: 'Bills & Utilities' },
-  { value: 'Groceries', label: 'Groceries & Supplies' },
-  { value: 'Health', label: 'Health & Medical' },
-  { value: 'Rent', label: 'Housing & Rent' },
-  { value: 'Education', label: 'Education & Learning' },
-  { value: 'Other', label: 'Other Miscellaneous' }
+const ALL_BUDGET_CATEGORIES = [
+  { id: 'Food', name: 'Food & Dining', icon: 'restaurant', defaultPlaceholder: '8000', hint: 'Restaurants, delivery, cafes' },
+  { id: 'Travel & Transport', name: 'Travel & Transport', icon: 'commute', defaultPlaceholder: '4000', hint: 'Fuel, cabs, transit, flights' },
+  { id: 'Online Shopping', name: 'Online Shopping', icon: 'shopping_bag', defaultPlaceholder: '5000', hint: 'Apparel, gadgets, purchases' },
+  { id: 'Utilities', name: 'Bills & Utilities', icon: 'receipt_long', defaultPlaceholder: '3500', hint: 'Electricity, wifi, gas, mobile' },
+  { id: 'Groceries', name: 'Groceries & Supplies', icon: 'local_grocery_store', defaultPlaceholder: '6000', hint: 'Supermarkets, dairy, staples' },
+  { id: 'Entertainment', name: 'Entertainment & Leisure', icon: 'movie', defaultPlaceholder: '3000', hint: 'Movies, streaming, outings' },
+  { id: 'Health', name: 'Health & Medical', icon: 'medical_services', defaultPlaceholder: '2500', hint: 'Medicines, consultation, gym' },
+  { id: 'Rent', name: 'Housing & Rent', icon: 'home', defaultPlaceholder: '15000', hint: 'Rent, maintenance, society dues' },
+  { id: 'Education', name: 'Education & Learning', icon: 'school', defaultPlaceholder: '2000', hint: 'Courses, books, tuition' },
+  { id: 'Other', name: 'Other Miscellaneous', icon: 'category', defaultPlaceholder: '2000', hint: 'Gifts, personal, general' }
 ];
 
 export default function OnboardingModal({ user, onComplete }) {
@@ -40,7 +40,7 @@ export default function OnboardingModal({ user, onComplete }) {
   const [targetRetirementAge, setTargetRetirementAge] = useState('55');
   const [riskTolerance, setRiskTolerance] = useState('Moderate');
 
-  // Step 4: Multi-Category Budgets
+  // Step 4: Multi-Category Budgets (Initial: Food prefilled, user can add any category via dropdown or chips)
   const [budgets, setBudgets] = useState([
     { category: 'Food', limitAmount: '8000' }
   ]);
@@ -61,13 +61,17 @@ export default function OnboardingModal({ user, onComplete }) {
     });
   };
 
-  const handleAddBudgetRow = () => {
+  const handleAddBudgetRow = (suggestedCat = null) => {
     const used = budgets.map(b => b.category);
-    const nextAvail = AVAILABLE_CATEGORIES.find(c => !used.includes(c.value));
-    const nextCategory = nextAvail ? nextAvail.value : 'Travel & Transport';
+    let nextCat = suggestedCat;
+    if (!nextCat) {
+      const nextAvail = ALL_BUDGET_CATEGORIES.find(c => !used.includes(c.id));
+      nextCat = nextAvail ? nextAvail.id : 'Other';
+    }
+    const meta = ALL_BUDGET_CATEGORIES.find(c => c.id === nextCat);
     setBudgets(prev => [
       ...prev,
-      { category: nextCategory, limitAmount: '' }
+      { category: nextCat, limitAmount: meta ? meta.defaultPlaceholder : '3000' }
     ]);
   };
 
@@ -76,7 +80,9 @@ export default function OnboardingModal({ user, onComplete }) {
     setBudgets(prev => prev.filter((_, idx) => idx !== index));
   };
 
-  const totalBudgetAllocated = budgets.reduce((sum, b) => sum + (parseFloat(b.limitAmount) || 0), 0);
+  const validBudgets = budgets.filter(b => b.category && b.limitAmount && parseFloat(b.limitAmount) > 0);
+  const filledCount = validBudgets.length;
+  const totalAllocated = validBudgets.reduce((sum, b) => sum + (parseFloat(b.limitAmount) || 0), 0);
 
   const handleNext = () => {
     if (step === 1) {
@@ -131,9 +137,8 @@ export default function OnboardingModal({ user, onComplete }) {
 
   const handleFinish = async (e) => {
     e.preventDefault();
-    const validBudgets = budgets.filter(b => b.limitAmount && parseFloat(b.limitAmount) > 0);
     if (validBudgets.length === 0) {
-      alert('Please enter at least one monthly category budget limit.');
+      alert('Please enter a monthly budget for at least 1 category (e.g. Food & Dining) to continue.');
       return;
     }
 
@@ -183,7 +188,7 @@ export default function OnboardingModal({ user, onComplete }) {
         });
       }
 
-      // 4. Set Category Budget Limits (ALL categories added by user)
+      // 4. Set Category Budget Limits (for every category filled by the user)
       for (const b of validBudgets) {
         try {
           await budgetApi.setBudget({
@@ -198,8 +203,8 @@ export default function OnboardingModal({ user, onComplete }) {
       // 5. Mark user as onboarded in localStorage
       localStorage.setItem(`finmitra_onboarded_${user?.email || 'user'}`, 'true');
 
-      // Allow the 3D flipping Rupee Coin calibration animation to run smoothly before transitioning
-      await new Promise(r => setTimeout(r, 2200));
+      // Allow the transparent loader animation to run smoothly before transitioning
+      await new Promise(r => setTimeout(r, 1600));
 
       if (onComplete) {
         onComplete();
@@ -208,7 +213,7 @@ export default function OnboardingModal({ user, onComplete }) {
       console.error('Onboarding Profile Setup Error:', err);
       // Fallback mark onboarded so user isn't permanently locked
       localStorage.setItem(`finmitra_onboarded_${user?.email || 'user'}`, 'true');
-      await new Promise(r => setTimeout(r, 1200));
+      await new Promise(r => setTimeout(r, 1000));
       if (onComplete) onComplete();
     } finally {
       setLoading(false);
@@ -451,7 +456,7 @@ export default function OnboardingModal({ user, onComplete }) {
             </div>
           )}
 
-          {/* STEP 4: Multi-Category Budgets & Dashboard Entry */}
+          {/* STEP 4: Category Budgets & Dashboard Entry */}
           {step === 4 && (
             <div className="step-content">
               <div className="step-icon-badge">
@@ -459,8 +464,38 @@ export default function OnboardingModal({ user, onComplete }) {
               </div>
               <h3>4. Set Your Category Budgets</h3>
               <p className="step-desc">
-                Set monthly spending limits for categories (e.g. Food, Travel, Shopping). Add more anytime.
+                Allocate monthly spending limits for each category. At least 1 category is required.
               </p>
+
+              {/* Informative Guidance & Recommendation Box */}
+              <div className="budget-advice-box">
+                <div className="flex items-start gap-2.5">
+                  <div className="p-1 rounded-md bg-secondary/15 text-secondary flex-shrink-0 mt-0.5">
+                    <Sparkles size={16} />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-on-surface">
+                        At least 1 category required
+                      </span>
+                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                        filledCount === 1 
+                          ? 'bg-amber-500/15 text-amber-500 dark:text-amber-400 border border-amber-500/30' 
+                          : filledCount < 4
+                            ? 'bg-blue-500/15 text-blue-500 dark:text-blue-400 border border-blue-500/30'
+                            : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                      }`}>
+                        {filledCount === 1 
+                          ? '⚠️ 1 set — Add more categories below' 
+                          : `${filledCount} categories active`}
+                      </span>
+                    </div>
+                    <p className="text-[12px] text-on-surface-variant mt-1 leading-snug">
+                      Food & Dining is prefilled. We strongly encourage adding limits for <strong>Travel, Shopping, Utilities, and Groceries</strong> so FinMitra AI can monitor leakages across all your spending.
+                    </p>
+                  </div>
+                </div>
+              </div>
 
               {/* Dynamic Budget Rows */}
               <div className="budget-builder-list">
@@ -469,36 +504,39 @@ export default function OnboardingModal({ user, onComplete }) {
                     .filter((_, idx) => idx !== index)
                     .map(item => item.category);
 
+                  const currentMeta = ALL_BUDGET_CATEGORIES.find(c => c.id === b.category);
+
                   return (
                     <div key={index} className="budget-row-card">
                       {/* Category Dropdown */}
-                      <div className="input-group" style={{ margin: 0 }}>
+                      <div className="input-group" style={{ margin: 0, flex: 1.4 }}>
                         <label>Category {index + 1}</label>
                         <select 
                           value={b.category} 
                           onChange={(e) => handleBudgetCategoryChange(index, e.target.value)}
                         >
-                          {AVAILABLE_CATEGORIES.map(cat => (
+                          {ALL_BUDGET_CATEGORIES.map(cat => (
                             <option 
-                              key={cat.value} 
-                              value={cat.value}
-                              disabled={usedByOthers.includes(cat.value)}
+                              key={cat.id} 
+                              value={cat.id}
+                              disabled={usedByOthers.includes(cat.id)}
                             >
-                              {cat.label} {usedByOthers.includes(cat.value) ? '(Added)' : ''}
+                              {cat.name} {usedByOthers.includes(cat.id) ? '(Added)' : ''}
                             </option>
                           ))}
                         </select>
                       </div>
 
                       {/* Limit Amount Input */}
-                      <div className="input-group" style={{ margin: 0 }}>
+                      <div className="input-group" style={{ margin: 0, flex: 1 }}>
                         <label>Monthly Limit (₹) *</label>
                         <input
                           type="number"
-                          placeholder="e.g. 8000"
+                          placeholder={currentMeta ? `e.g. ${currentMeta.defaultPlaceholder}` : 'e.g. 5000'}
                           value={b.limitAmount}
                           onChange={(e) => handleBudgetAmountChange(index, e.target.value)}
                           required
+                          min="1"
                           autoFocus={index === 0}
                         />
                       </div>
@@ -520,16 +558,40 @@ export default function OnboardingModal({ user, onComplete }) {
                 })}
               </div>
 
-              {/* Add Another Category Button */}
-              {budgets.length < AVAILABLE_CATEGORIES.length && (
-                <button
-                  type="button"
-                  onClick={handleAddBudgetRow}
-                  className="btn-add-budget"
-                >
-                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>add_circle</span>
-                  <span>+ Add Another Category Budget</span>
-                </button>
+              {/* Add Another Category Button and Quick-Pick Chips */}
+              {budgets.length < ALL_BUDGET_CATEGORIES.length && (
+                <div className="budget-add-section">
+                  <button
+                    type="button"
+                    onClick={() => handleAddBudgetRow()}
+                    className="btn-add-budget"
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>add_circle</span>
+                    <span>+ Add Another Category Budget</span>
+                  </button>
+
+                  {/* Quick-Pick Remaining Categories */}
+                  <div className="quick-category-chips">
+                    <span className="quick-chips-label">Quick add:</span>
+                    <div className="quick-chips-row">
+                      {ALL_BUDGET_CATEGORIES
+                        .filter(cat => !budgets.some(b => b.category === cat.id))
+                        .slice(0, 5)
+                        .map(cat => (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            className="chip-btn"
+                            onClick={() => handleAddBudgetRow(cat.id)}
+                            title={`Add ${cat.name}`}
+                          >
+                            <span className="material-symbols-outlined text-[13px]">{cat.icon}</span>
+                            <span>+ {cat.name.split(' ')[0]}</span>
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                </div>
               )}
 
               {/* Budget Allocation Summary Box */}
@@ -537,7 +599,7 @@ export default function OnboardingModal({ user, onComplete }) {
                 <div>
                   <span style={{ color: 'var(--on-surface-variant)', fontWeight: 500 }}>Total Monthly Budgets:</span>
                   <span style={{ marginLeft: '8px', fontWeight: 700, color: 'var(--on-surface)', fontSize: '0.95rem' }}>
-                    ₹{totalBudgetAllocated.toLocaleString('en-IN')}
+                    ₹{totalAllocated.toLocaleString('en-IN')}
                   </span>
                 </div>
                 {parseFloat(income) > 0 && (
@@ -549,7 +611,7 @@ export default function OnboardingModal({ user, onComplete }) {
                     background: 'var(--secondary-container)', 
                     color: 'var(--on-secondary-container)' 
                   }}>
-                    {Math.round((totalBudgetAllocated / parseFloat(income)) * 100)}% of Income
+                    {Math.round((totalAllocated / parseFloat(income)) * 100)}% of Income
                   </span>
                 )}
               </div>
