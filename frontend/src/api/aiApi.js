@@ -2,110 +2,9 @@ import { transactionApi } from './transactionApi';
 import { budgetApi } from './budgetApi';
 import { profileApi } from './profileApi';
 
-// ─── Gemini REST API (bypasses npm package v1beta issues) ───
-const getGeminiKeys = () => {
-  const keys = [];
-  
-  // 1. Collect sequentially numbered keys (e.g., VITE_GEMINI_API_KEY_1, VITE_GEMINI_API_KEY_2...)
-  for (let i = 1; i <= 10; i++) {
-    const k = import.meta.env[`VITE_GEMINI_API_KEY_${i}`];
-    if (k) keys.push(k.trim().replace(/^["']|["']$/g, ''));
-  }
-  
-  // 2. Also collect the primary key or comma-separated list
-  const raw = (
-    import.meta.env.VITE_GEMINI_API_KEY ||
-    import.meta.env.NEXT_PUBLIC_GEMINI_API_KEY ||
-    import.meta.env.GEMINI_API_KEY ||
-    ''
-  ).trim();
-  
-  if (raw) {
-    const primaryKeys = raw.replace(/^["']|["']$/g, '').split(',').map(k => k.trim()).filter(Boolean);
-    keys.push(...primaryKeys);
-  }
-  
-  // Deduplicate
-  return [...new Set(keys)];
-};
-
-const getGrokKey = () => {
-  const raw = (
-    import.meta.env.VITE_GROK_API_KEY ||
-    import.meta.env.NEXT_PUBLIC_GROK_API_KEY ||
-    import.meta.env.GROK_API_KEY ||
-    ''
-  ).trim();
-  return raw.replace(/^["']|["']$/g, '').trim();
-};
-
-const callGeminiREST = async (prompt, isJson = false, base64Image = null, mimeType = 'image/jpeg') => {
-  const keys = getGeminiKeys();
-  if (!keys.length) return null;
-
-  const models = ['gemini-3.6-flash', 'gemini-1.5-flash'];
-  let lastError = null;
-
-  // Try each API key in sequence
-  for (const key of keys) {
-    // Try each model for the current key
-    for (const model of models) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
-        
-        const parts = [{ text: prompt }];
-        if (base64Image) {
-          parts.push({
-            inlineData: {
-              mimeType: mimeType || 'image/jpeg',
-              data: base64Image
-            }
-          });
-        }
-
-        const body = {
-          contents: [{ parts }],
-          generationConfig: isJson
-            ? { responseMimeType: 'application/json', temperature: 0.7 }
-            : { temperature: 0.7 }
-        };
-
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
-
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(body),
-          signal: controller.signal
-        });
-
-        clearTimeout(timeoutId);
-
-        if (!res.ok) {
-          lastError = new Error(`Key ending in ${key.slice(-4)} with Model ${model} returned ${res.status}`);
-          // If it's a 429 (Too Many Requests), break inner model loop and try next API KEY
-          if (res.status === 429) {
-            break; 
-          }
-          // Otherwise, try next model with same key
-          continue;
-        }
-
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) return text;
-      } catch (err) {
-        lastError = err;
-      }
-    }
-  }
-
-  console.warn('All Gemini REST calls failed:', lastError?.message || lastError);
-  return null;
-};
+// ─── Secure Backend AI Connector ───
+// All AI requests (Chat, Financial Insights, and Receipt OCR) route securely
+// through the Java Spring Boot backend (/api/ai/*) to prevent API key exposure in the browser.
 
 // ─── Financial Context Builder ───
 const buildFinancialContext = (transactions, budgets) => {
@@ -415,69 +314,57 @@ I can help you with detailed analysis! Try asking: - "How much should I save to 
 // ─── Exported API ───
 export const aiApi = {
   getInsights: async () => {
+    // 1. Try Java Backend first (API keys stay private on server)
+    try {
+      const token = localStorage.getItem('finmitra_token');
+      const backendRes = await fetch('/api/ai/insights', {
+        headers: {
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        }
+      });
+      if (backendRes.ok) {
+        const data = await backendRes.json();
+        if (data && data.summary) {
+          const inc = Number(data.totalIncome) || 0;
+          const exp = Number(data.totalExpense) || 0;
+          const sav = Number(data.savings) || 0;
+          const rate = inc > 0 ? ((sav / inc) * 100).toFixed(1) : '0.0';
+          return {
+            income: inc,
+            expense: exp,
+            savings: sav,
+            savingsRate: rate,
+            monthlySummary: data.summary,
+            savingSuggestions: data.savingSuggestions || [],
+            growthIdea: data.growthIdea || '',
+            insights: [{
+              title: `Savings Rate: ${rate}%`,
+              description: sav >= 0
+                ? `Great job! You saved ₹${sav.toLocaleString('en-IN')} this period.`
+                : `Warning: Expenses exceed income by ₹${Math.abs(sav).toLocaleString('en-IN')}.`,
+              type: sav >= 0 ? "SUCCESS" : "WARNING"
+            }]
+          };
+        }
+      }
+    } catch (backendErr) {
+      console.warn('Backend /api/ai/insights unreachable, using deterministic fallback:', backendErr);
+    }
+
+    // 2. Client-side deterministic calculation fallback (Zero external API keys required!)
     try {
       const transactions = await transactionApi.getTransactions();
       const budgets = await budgetApi.getBudgets();
       const userProfile = profileApi.getUserProfile();
       const ctx = buildFinancialContext(transactions, budgets);
 
-      let monthlySummary = `You earned ₹${ctx.totalIncome.toLocaleString('en-IN')} and spent ₹${ctx.totalExpense.toLocaleString('en-IN')}, saving ₹${ctx.netSavings.toLocaleString('en-IN')} (${ctx.savingsRate}% savings rate).`;
-      let savingSuggestions = [
-        `Aim to allocate at least 20% of your income into emergency funds or SIPs towards your goal of ${userProfile.primaryGoal}.`,
-        "Review top recurring expense categories to identify unnecessary costs.",
-        `Maintain a liquid emergency buffer of ₹${(userProfile.monthlyFixedExpenses * 6).toLocaleString('en-IN')} (6 months of fixed expenses).`
+      const monthlySummary = `You earned ₹${ctx.totalIncome.toLocaleString('en-IN')} and spent ₹${ctx.totalExpense.toLocaleString('en-IN')}, saving ₹${ctx.netSavings.toLocaleString('en-IN')} (${ctx.savingsRate}% savings rate). Your top spend area is ${ctx.topCat}.`;
+      const savingSuggestions = [
+        `Aim to allocate at least 20% of your income into emergency funds or SIPs towards your goal of ${userProfile.primaryGoal || 'Wealth Building'}.`,
+        `Review recurring spend in ${ctx.topCat} to optimize your monthly expenses.`,
+        `Maintain a liquid emergency buffer of ₹${((userProfile.monthlyFixedExpenses || 0) * 6).toLocaleString('en-IN')} (6 months of fixed expenses).`
       ];
-      let growthIdea = `Based on your ${userProfile.riskTolerance} risk profile and age ${userProfile.age}, allocate ${Math.max(20, Math.min(85, 100 - userProfile.age))}% of surplus into Nifty 50 / Flexi-Cap equity funds and ${100 - Math.max(20, Math.min(85, 100 - userProfile.age))}% into fixed income/gold.`;
-
-      // Try Gemini REST API for richer insights
-      try {
-        const prompt = `You are FinMitra AI Assistant, an expert personal finance and wealth management advisor. Analyze the following live financial data and user persona:
-User Profile:
-- Name: ${userProfile.fullName}
-- Age: ${userProfile.age}
-- Occupation: ${userProfile.occupation}
-- Risk Tolerance: ${userProfile.riskTolerance}
-- Primary Financial Goal: ${userProfile.primaryGoal} (Target: ₹${userProfile.targetGoalAmount})
-- Target Retirement Age: ${userProfile.targetRetirementAge}
-- Monthly Income: ₹${userProfile.monthlyIncome || ctx.totalIncome}
-- Monthly Fixed Expenses: ₹${userProfile.monthlyFixedExpenses}
-- Monthly EMIs: ₹${userProfile.monthlyEMIs}
-- Dependents: ${userProfile.dependents}
-
-Live Financial Data:
-- Total Recorded Income: ₹${ctx.totalIncome}
-- Total Recorded Expenses: ₹${ctx.totalExpense}
-- Net Savings: ₹${ctx.netSavings}
-- Savings Rate: ${ctx.savingsRate}%
-- Top Expense Category: ${ctx.topCat} (₹${ctx.topCatAmount})
-- Recent Transactions: ${JSON.stringify(transactions.slice(0, 10))}
-- Active Budgets: ${JSON.stringify(budgets)}
-
-Provide a highly personalized, flexible, and actionable financial insight report. Do not use generic advice; directly leverage their user profile (age ${userProfile.age}, goal "${userProfile.primaryGoal}", ${userProfile.riskTolerance} risk profile) and real spending numbers.
-
-Respond ONLY with a perfectly formatted JSON object containing EXACTLY these keys:
-{
-  "monthlySummary": "A highly detailed, encouraging, and analytical summary (3-4 sentences) of their current financial health, mentioning their specific numbers, primary goal, and biggest spending areas.",
-  "savingSuggestions": [
-    "A highly specific, actionable saving tip based on their top expense category or budget limits",
-    "A personalized suggestion on how to improve their current savings rate of ${ctx.savingsRate}% while protecting their emergency fund",
-    "A practical daily/weekly habit change tailored to their recent transactions and fixed costs"
-  ],
-  "growthIdea": "A specific wealth-building or investment strategy tailored to their age (${userProfile.age}), ${userProfile.riskTolerance} risk profile, and primary goal of ${userProfile.primaryGoal}. Be specific about where they should put their monthly surplus of ₹${ctx.netSavings}."
-}`;
-
-        let rawText = await callGeminiREST(prompt, true);
-
-        if (rawText) {
-          const cleanJson = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
-          const parsed = JSON.parse(cleanJson);
-          if (parsed.monthlySummary) monthlySummary = parsed.monthlySummary;
-          if (Array.isArray(parsed.savingSuggestions) && parsed.savingSuggestions.length > 0) savingSuggestions = parsed.savingSuggestions;
-          if (parsed.growthIdea) growthIdea = parsed.growthIdea;
-        }
-      } catch (aiErr) {
-        console.warn('Gemini insights fallback:', aiErr?.message);
-      }
+      const growthIdea = `Based on your ${userProfile.riskTolerance || 'Moderate'} risk profile and age ${userProfile.age || 25}, allocate ${Math.max(20, Math.min(85, 100 - (userProfile.age || 25)))}% of surplus into Nifty 50 / Flexi-Cap equity funds and ${100 - Math.max(20, Math.min(85, 100 - (userProfile.age || 25)))}% into fixed income/gold.`;
 
       return {
         income: ctx.totalIncome,
@@ -496,7 +383,7 @@ Respond ONLY with a perfectly formatted JSON object containing EXACTLY these key
         }]
       };
     } catch (e) {
-      console.error('Error fetching insights:', e);
+      console.error('Error fetching fallback insights:', e);
       return {
         income: 0, expense: 0, savings: 0, savingsRate: '0.0',
         monthlySummary: "Welcome to FinMitra! Log your income and expenses to generate live AI financial insights.",
@@ -526,9 +413,10 @@ Respond ONLY with a perfectly formatted JSON object containing EXACTLY these key
         }
       }
     } catch (backendErr) {
-      console.warn('Backend /api/ai/chat unreachable, using client fallback:', backendErr);
+      console.warn('Backend /api/ai/chat unreachable, using client calculation fallback:', backendErr);
     }
 
+    // 2. Deterministic smart financial advisor fallback (Zero API keys required!)
     let transactions = [];
     let budgets = [];
     let userProfile = null;
@@ -537,120 +425,17 @@ Respond ONLY with a perfectly formatted JSON object containing EXACTLY these key
       budgets = await budgetApi.getBudgets();
       userProfile = profileApi.getUserProfile();
     } catch (e) {
-      console.warn('Could not fetch context:', e);
+      console.warn('Could not fetch context for fallback:', e);
       userProfile = profileApi.getUserProfile();
     }
 
     const ctx = buildFinancialContext(transactions, budgets);
-
-    // 1. Try Gemini REST API first
-    try {
-      const contextData = JSON.stringify({
-        userProfile: {
-          fullName: userProfile.fullName,
-          age: userProfile.age,
-          occupation: userProfile.occupation,
-          riskTolerance: userProfile.riskTolerance,
-          investmentHorizon: userProfile.investmentHorizon,
-          primaryGoal: userProfile.primaryGoal,
-          targetGoalAmount: userProfile.targetGoalAmount,
-          targetRetirementAge: userProfile.targetRetirementAge,
-          monthlyIncome: userProfile.monthlyIncome || ctx.totalIncome,
-          monthlyFixedExpenses: userProfile.monthlyFixedExpenses,
-          monthlyEMIs: userProfile.monthlyEMIs,
-          dependents: userProfile.dependents,
-          emergencyFundMonths: userProfile.emergencyFundMonths
-        },
-        liveFinancials: {
-          totalIncome: ctx.totalIncome,
-          totalExpense: ctx.totalExpense,
-          netSavings: ctx.netSavings,
-          savingsRate: ctx.savingsRate,
-          topCategory: ctx.topCat,
-          recentTransactions: transactions.slice(0, 10),
-          budgets
-        }
-      });
-
-      const prompt = `You are FinMitra AI Assistant, an expert personal finance & wealth management adviser.
-
-User's Profile & Live Financial Context:
-${contextData}
-
-User Question: "${message}"
-
-Instructions:
-1. Answer ANY financial question (SIPs, investments, savings goals, EMI, tax, budgets, loans, insurance, retirement, portfolio allocation) with high accuracy.
-2. Actively utilize the user's Profile & Goals in your response:
-   - Full Name: ${userProfile.fullName}
-   - Age: ${userProfile.age} (Use standard 100 - age asset allocation: ${Math.max(20, Math.min(85, 100 - userProfile.age))}% Equity / ${100 - Math.max(20, Math.min(85, 100 - userProfile.age))}% Debt)
-   - Risk Tolerance: ${userProfile.riskTolerance}
-   - Primary Goal: ${userProfile.primaryGoal} (Target: ₹${userProfile.targetGoalAmount})
-   - Retirement Target: Age ${userProfile.targetRetirementAge} (${Math.max(1, userProfile.targetRetirementAge - userProfile.age)} years to retirement)
-   - Monthly Income: ₹${userProfile.monthlyIncome || ctx.totalIncome}
-   - Fixed Living Expenses: ₹${userProfile.monthlyFixedExpenses} (Emergency fund target: 6 months = ₹${userProfile.monthlyFixedExpenses * 6})
-   - Existing EMIs: ₹${userProfile.monthlyEMIs} (Debt-To-Income DTI: ${userProfile.monthlyIncome > 0 ? ((userProfile.monthlyEMIs / userProfile.monthlyIncome) * 100).toFixed(1) : '0.0'}%)
-   - Dependents: ${userProfile.dependents}
-3. Always incorporate the user's REAL financial data and profile numbers into your response.
-4. If the user asks a saving goal question (e.g. "save 1 lakh in 3 months"), calculate the exact monthly saving needed and compare with their current surplus.
-5. If the user asks about their profile, goals, asset allocation, or retirement, provide concrete calculations using their profile parameters.
-6. If the question is NOT about finance at all, politely say you specialize only in personal finance.
-7. DO NOT use any markdown formatting (no asterisks *, no hashtags #).
-8. DO NOT use any emojis. Use plain text only. Keep responses concise but comprehensive.`;
-
-      let aiResponse = await callGeminiREST(prompt, false);
-
-      if (aiResponse) {
-        return { response: aiResponse, reply: aiResponse };
-      }
-    } catch (err) {
-      console.warn('Gemini chat fallback activated:', err?.message);
-    }
-
-    // 2. Smart financial advisor fallback
     const reply = smartFinancialAdvisor(message, ctx, userProfile);
     return { response: reply, reply };
   },
 
   parseReceiptImage: async (base64Image, mimeType) => {
-    const prompt = `You are an expert OCR financial receipt and bill parser. Analyze the uploaded bill or receipt image with high precision and extract the transaction details.
-
-CRITICAL INSTRUCTIONS FOR MERCHANT / STORE / RESTAURANT / PLACE NAME:
-1. Identify the EXACT establishment, restaurant, shop, cafe, store, business, or vendor name where the money was spent (e.g. "The Lake Hill", "Starbucks", "D-Mart", "McDonald's").
-2. Look at the very top of the bill/receipt header, title, or logo above the address, phone number, GSTIN, table number, or itemized list.
-3. NEVER return "Unknown Merchant" or generic descriptions like "Receipt" if any place or business title is visible.
-4. If there is a business email (e.g. reservation@thelakehill.com), phone, or website, use it to assist in determining the exact establishment name.
-
-CRITICAL INSTRUCTIONS FOR AMOUNT:
-1. Extract the final payable total amount paid (look for "Total", "Grand Total", "Due", "Bill Amount", or final printed ₹/Rs figure).
-2. Return a pure number (e.g. 1650 for 1,650.00 Rs).
-
-CRITICAL INSTRUCTIONS FOR CATEGORY:
-Select the single most accurate category from:
-- "Food" (Restaurants, Cafes, Groceries, Dining, Food delivery, Eateries)
-- "Travel & Transport" (Fuel, Taxi, Cab, Auto, Metro, Flight, Train, Parking)
-- "Online Shopping" (E-commerce, Clothing, Electronics, Personal items)
-- "Utilities" (Electricity, Water, Gas, Mobile, Internet, Wi-Fi)
-- "Entertainment" (Movies, Streaming, Gaming, Events)
-- "Health" (Pharmacy, Doctor, Hospital, Medicines)
-- "Rent"
-- "Salary"
-- "Other"
-
-Return ONLY a valid JSON object matching this structure:
-{
-  "merchant": "Exact business/place name (e.g. The Lake Hill)",
-  "note": "Exact business/place name (e.g. The Lake Hill)",
-  "amount": 1650,
-  "category": "Food",
-  "date": "YYYY-MM-DD",
-  "type": "EXPENSE"
-}
-
-Format date strictly as YYYY-MM-DD (e.g. "2024-08-16").
-Do not wrap in extra explanation. Return valid JSON only.`;
-
-    // 1. Try Java Backend first (API keys stay private on server, 100% hidden from Network tab)
+    // Route 100% through Java Backend to keep Vision API keys private
     try {
       const token = localStorage.getItem('finmitra_token');
       const backendRes = await fetch('/api/ai/parse-receipt', {
@@ -674,33 +459,11 @@ Do not wrap in extra explanation. Return valid JSON only.`;
           };
         }
       }
+      const errData = await backendRes.json().catch(() => ({}));
+      throw new Error(errData.message || 'Receipt parsing failed on backend.');
     } catch (backendErr) {
-      console.warn('Backend /api/ai/parse-receipt unreachable, using client fallback:', backendErr);
+      console.error('Backend receipt parsing error:', backendErr);
+      throw backendErr;
     }
-
-    try {
-      let aiResponse = await callGeminiREST(prompt, true, base64Image, mimeType);
-
-      if (aiResponse) {
-        const cleanStr = aiResponse.replace(/```json\n?|```/g, '').trim();
-        const jsonMatch = cleanStr.match(/\{[\s\S]*\}/);
-        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanStr);
-
-        const merchant = (parsed.merchant || parsed.store || parsed.vendor || parsed.place || parsed.business || parsed.name || '').trim();
-        const note = (parsed.note || merchant || parsed.description || 'Receipt Expense').trim();
-
-        return {
-          merchant: merchant || note || 'Store / Merchant',
-          note: note || merchant || 'Receipt Expense',
-          amount: parseFloat(parsed.amount) || 0,
-          category: parsed.category || 'Food',
-          date: parsed.date || new Date().toISOString().split('T')[0],
-          type: (parsed.type || 'EXPENSE').toUpperCase()
-        };
-      }
-    } catch (err) {
-      console.error('Error parsing receipt with Gemini:', err);
-    }
-    return null;
   }
 };
