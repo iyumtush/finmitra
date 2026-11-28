@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import RupeeCoinLoader from '../common/RupeeCoinLoader';
 
 const AI_QUOTES = [
   {
@@ -106,6 +107,15 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen bg-surface font-body-md text-on-surface flex flex-col lg:flex-row w-full transition-colors duration-200">
       
+      {/* 3D Flipping Rupee Coin Loader when authenticating */}
+      {loading && (
+        <RupeeCoinLoader 
+          fullscreen
+          title={isLogin ? "Authenticating Session..." : "Creating Sovereign Account..."}
+          subtitle="Verifying cryptographic credentials and loading your financial ledger."
+        />
+      )}
+
       {/* =========================================================================
           LEFT PANEL: Showcase & Animated AI Wealth Intelligence Quotes
           ========================================================================= */}
@@ -124,7 +134,7 @@ export default function AuthPage() {
             <img 
               src="/logo.png" 
               alt="FinMitra Logo" 
-              className="w-11 h-11 rounded-xl shadow-md shrink-0 object-contain bg-white/10 p-1 border border-white/20" 
+              className="w-10 h-10 rounded-xl shadow-md shrink-0 object-contain bg-white/10 p-1 border border-white/20" 
             />
             <div>
               <div className="flex items-center gap-2">
@@ -144,6 +154,63 @@ export default function AuthPage() {
             <span className="text-xs font-medium text-white/90 tracking-wide">
               Autonomous Intelligence
             </span>
+          </div>
+        </div>
+
+        {/* =========================================================================
+            BIG LOGO SHOWCASE: Interactive Cursor Hover UI & Levitation Animation
+            ========================================================================= */}
+        <div 
+          onClick={() => setActiveQuote((prev) => (prev + 1) % AI_QUOTES.length)}
+          className="group relative z-10 my-6 select-none cursor-pointer"
+          title="Click to cycle insights"
+        >
+          {/* Ambient Glow Halo that flares on cursor hover */}
+          <div className="absolute -inset-1 rounded-3xl bg-gradient-to-r from-secondary-fixed via-secondary-container to-secondary opacity-0 group-hover:opacity-40 blur-xl transition-all duration-700 pointer-events-none"></div>
+
+          <div className="relative big-logo-container rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-xl p-5 border border-white/20 group-hover:border-secondary-fixed/80 shadow-2xl transition-all duration-500 flex items-center gap-5">
+            
+            {/* Big Logo Icon with 3D Levitation, Rotate Sheen, and Glow */}
+            <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white/15 p-2.5 flex items-center justify-center shrink-0 border border-white/30 shadow-2xl transition-all duration-500 group-hover:scale-105 group-hover:-translate-y-1.5 group-hover:rotate-2 group-hover:shadow-[0_0_30px_rgba(60,215,255,0.5)]">
+              <img 
+                src="/logo.png" 
+                alt="FinMitra Big Emblem" 
+                className="w-full h-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.35)] transition-transform duration-500 group-hover:scale-110" 
+              />
+              {/* Verified Sovereign Badge on bottom right of logo */}
+              <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-secondary-fixed text-primary flex items-center justify-center shadow-lg border-2 border-primary-container">
+                <span className="material-symbols-outlined text-[14px] font-bold">verified</span>
+              </div>
+            </div>
+
+            {/* Typography & Hover Reaction */}
+            <div className="flex-1 min-w-0">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary/30 text-secondary-fixed text-[11px] font-semibold border border-secondary/40 mb-1.5 group-hover:bg-secondary-fixed group-hover:text-primary transition-colors">
+                <span className="w-1.5 h-1.5 rounded-full bg-secondary-fixed group-hover:bg-primary animate-pulse"></span>
+                <span>FinMitra Intelligence Core</span>
+              </div>
+
+              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2 group-hover:text-secondary-fixed transition-colors">
+                FinMitra AI
+                <span className="material-symbols-outlined text-[18px] opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 text-secondary-fixed">
+                  auto_awesome
+                </span>
+              </h2>
+
+              <p className="text-xs text-on-primary-container mt-1 line-clamp-2 leading-relaxed">
+                Deterministic cashflow oversight, autonomous ledger reconciliation, and personalized wealth intelligence.
+              </p>
+
+              <div className="mt-2.5 flex items-center gap-3 text-[11px] text-white/70">
+                <span className="flex items-center gap-1 text-secondary-fixed font-medium">
+                  <span className="material-symbols-outlined text-[13px]">touch_app</span>
+                  Hover or click to cycle
+                </span>
+                <span>&bull;</span>
+                <span className="text-white/60">AES-256 Vaulted</span>
+              </div>
+            </div>
+
           </div>
         </div>
 

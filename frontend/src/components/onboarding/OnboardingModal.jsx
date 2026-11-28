@@ -3,6 +3,7 @@ import { Sparkles, ArrowRight, ArrowLeft, ShieldCheck, DollarSign, User, Target,
 import { transactionApi } from '../../api/transactionApi';
 import { budgetApi } from '../../api/budgetApi';
 import { profileApi } from '../../api/profileApi';
+import RupeeCoinLoader from '../common/RupeeCoinLoader';
 import './OnboardingModal.css';
 
 export default function OnboardingModal({ user, onComplete }) {
@@ -145,6 +146,9 @@ export default function OnboardingModal({ user, onComplete }) {
       // 5. Mark user as onboarded in localStorage
       localStorage.setItem(`finmitra_onboarded_${user?.email || 'user'}`, 'true');
 
+      // Allow the 3D flipping Rupee Coin calibration animation to run smoothly before transitioning
+      await new Promise(r => setTimeout(r, 2200));
+
       if (onComplete) {
         onComplete();
       }
@@ -152,11 +156,25 @@ export default function OnboardingModal({ user, onComplete }) {
       console.error('Onboarding Profile Setup Error:', err);
       // Fallback mark onboarded so user isn't permanently locked
       localStorage.setItem(`finmitra_onboarded_${user?.email || 'user'}`, 'true');
+      await new Promise(r => setTimeout(r, 1200));
       if (onComplete) onComplete();
     } finally {
       setLoading(false);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="onboarding-backdrop">
+        <div className="onboarding-card p-4 overflow-hidden flex items-center justify-center">
+          <RupeeCoinLoader 
+            title="Calibrating Financial Intelligence..."
+            subtitle="Synthesizing all your answered questions into personalized AI wealth models."
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="onboarding-backdrop">
