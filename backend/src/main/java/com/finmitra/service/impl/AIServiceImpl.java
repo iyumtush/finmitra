@@ -36,7 +36,7 @@ public class AIServiceImpl implements AIService {
     @Value("${gemini.api.key:}")
     private String geminiApiKey;
 
-    @Value("${gemini.api.url:https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent}")
+    @Value("${gemini.api.url:https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent}")
     private String geminiApiUrl;
 
     public AIServiceImpl(UserRepository userRepository,
