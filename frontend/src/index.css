@@ -249,4 +249,101 @@
   left: 150%;
 }
 
+/* Traveling Blue Line & Beam Animations from Centered Logo */
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) scale(1.02);
+  }
+}
+
+.animate-floatGentle {
+  animation: floatGentle 4.5s ease-in-out infinite;
+}
+
+@keyframes pulseGlowRing {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+.animate-pulseGlowRing {
+  animation: pulseGlowRing 3s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@keyframes travelBeamRight {
+  0% {
+    left: 0%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: calc(100% - 100px);
+    opacity: 0;
+  }
+}
+
+.animate-travelBeamRight {
+  animation: travelBeamRight 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes travelBeamLeft {
+  0% {
+    right: 0%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    right: calc(100% - 100px);
+    opacity: 0;
+  }
+}
+
+.animate-travelBeamLeft {
+  animation: travelBeamLeft 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes travelBeamVertical {
+  0% {
+    top: 0%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    top: calc(100% - 40px);
+    opacity: 0;
+  }
+}
+
+.animate-travelBeamVertical {
+  animation: travelBeamVertical 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+
 

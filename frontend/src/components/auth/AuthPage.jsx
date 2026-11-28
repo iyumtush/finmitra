@@ -1,46 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import RupeeCoinLoader from '../common/RupeeCoinLoader';
-
-const AI_QUOTES = [
-  {
-    badge: 'AI Wealth Intelligence',
-    icon: 'auto_awesome',
-    quote: 'Monitor, allocate, and grow your personal wealth with precision intelligence.',
-    desc: 'Continuous cash flow auditing and predictive liquidity stress-testing built for sovereign peace of mind.',
-    metric: '+18.4% Net Inflow',
-    metricSub: 'Autonomous velocity',
-    status: 'Live Sync',
-  },
-  {
-    badge: 'Autonomous Ledger',
-    icon: 'receipt_long',
-    quote: 'Gain sovereign financial control with zero-effort transaction intelligence.',
-    desc: 'Instant deterministic receipt extraction paired with automated expense categorization and reconciliation.',
-    metric: '100% Reconciled',
-    metricSub: 'Zero manual friction',
-    status: 'Verified',
-  },
-  {
-    badge: 'Risk Governance',
-    icon: 'balance',
-    quote: 'Protect your capital reserves and stress-test liabilities in real time.',
-    desc: 'The 35% safe-servicing algorithm prevents liquidity shocks before you take on debt commitments.',
-    metric: '35% Safe Threshold',
-    metricSub: 'Stress-tested reserves',
-    status: 'Optimal',
-  },
-  {
-    badge: 'Contextual Analytics',
-    icon: 'query_stats',
-    quote: 'Transform raw transactions into disciplined, long-term wealth clarity.',
-    desc: 'Deep AI advisory that understands your historical cash flow, identifying leakages and opportunities.',
-    metric: '₹1,42,800 Retained',
-    metricSub: 'Discovered surplus',
-    status: 'Compound Growth',
-  },
-];
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -53,23 +14,8 @@ export default function AuthPage() {
   const [localError, setLocalError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
-  // Animated Quote Carousel State
-  const [activeQuote, setActiveQuote] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-
   const { login, signup, loading, error, isConfigured } = useAuth();
   const { isDarkMode, toggleTheme } = useTheme();
-
-  // Auto-rotate quotes every 5.5 seconds (paused on hover)
-  useEffect(() => {
-    if (isPaused) return;
-    const timer = setInterval(() => {
-      setActiveQuote((prev) => (prev + 1) % AI_QUOTES.length);
-    }, 5500);
-    return () => clearInterval(timer);
-  }, [isPaused]);
-
-  const currentQuote = AI_QUOTES[activeQuote];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -117,32 +63,27 @@ export default function AuthPage() {
       )}
 
       {/* =========================================================================
-          LEFT PANEL: Showcase & Animated AI Wealth Intelligence Quotes
+          LEFT PANEL: Centered Big FinMitra Logo with Traveling Blue Lines
           ========================================================================= */}
-      <div 
-        className="relative w-full lg:w-[48%] xl:w-[45%] bg-primary-container text-on-primary flex flex-col justify-between p-8 sm:p-12 lg:p-14 overflow-hidden shrink-0 border-b lg:border-b-0 lg:border-r border-outline-variant/20"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-      >
+      <div className="relative w-full lg:w-[48%] xl:w-[46%] bg-primary-container text-on-primary flex flex-col justify-between p-8 sm:p-12 lg:p-14 overflow-hidden shrink-0 border-b lg:border-b-0 lg:border-r border-outline-variant/20">
+        
         {/* Subtle Ambient Glow */}
         <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-secondary/15 blur-3xl pointer-events-none"></div>
         <div className="absolute bottom-10 right-0 w-[420px] h-[420px] rounded-full bg-secondary-container/10 blur-[100px] pointer-events-none"></div>
 
         {/* Top Header Row */}
         <div className="relative z-10 flex items-center justify-between w-full">
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3">
             <img 
               src="/logo.png" 
               alt="FinMitra Logo" 
-              className="w-10 h-10 rounded-xl shadow-md shrink-0 object-contain bg-white/10 p-1 border border-white/20" 
+              className="w-9 h-9 rounded-lg shadow-sm shrink-0 object-contain bg-white/10 p-1 border border-white/20" 
             />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-headline-md tracking-tight font-bold text-white text-xl">FinMitra</span>
-              </div>
-              <p className="font-label-sm text-xs text-on-primary-container tracking-wider uppercase">
+            <div className="flex flex-col">
+              <span className="font-bold tracking-tight text-white text-lg leading-tight">FinMitra</span>
+              <span className="text-[10px] text-on-primary-container tracking-wider uppercase">
                 Personal Wealth &amp; Finance
-              </p>
+              </span>
             </div>
           </div>
 
@@ -158,168 +99,73 @@ export default function AuthPage() {
         </div>
 
         {/* =========================================================================
-            BIG LOGO SHOWCASE: Interactive Cursor Hover UI & Levitation Animation
+            CENTERED BIG LOGO WITH TRAVELING BLUE LINES
             ========================================================================= */}
-        <div 
-          onClick={() => setActiveQuote((prev) => (prev + 1) % AI_QUOTES.length)}
-          className="group relative z-10 my-6 select-none cursor-pointer"
-          title="Click to cycle insights"
-        >
-          {/* Ambient Glow Halo that flares on cursor hover */}
-          <div className="absolute -inset-1 rounded-3xl bg-gradient-to-r from-secondary-fixed via-secondary-container to-secondary opacity-0 group-hover:opacity-40 blur-xl transition-all duration-700 pointer-events-none"></div>
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center my-auto py-12 w-full">
+          
+          {/* HORIZONTAL TRAVELING BLUE LINES EXTENDING FROM LOGO */}
+          {/* Traveling Blue Line to the RIGHT (toward auth form) */}
+          <div className="hidden sm:block absolute top-[44%] left-[calc(50%+85px)] right-0 h-[2px] bg-gradient-to-r from-cyan-400/80 via-cyan-500/20 to-transparent pointer-events-none overflow-hidden">
+            <div className="absolute top-[-3px] h-[8px] w-24 rounded-full bg-gradient-to-r from-transparent via-[#00d2fd] to-white shadow-[0_0_16px_#00d2fd,0_0_28px_#3cd7ff] animate-travelBeamRight"></div>
+          </div>
 
-          <div className="relative big-logo-container rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-xl p-5 border border-white/20 group-hover:border-secondary-fixed/80 shadow-2xl transition-all duration-500 flex items-center gap-5">
+          {/* Traveling Blue Line to the LEFT */}
+          <div className="hidden sm:block absolute top-[44%] right-[calc(50%+85px)] left-0 h-[2px] bg-gradient-to-l from-cyan-400/80 via-cyan-500/20 to-transparent pointer-events-none overflow-hidden">
+            <div className="absolute top-[-3px] h-[8px] w-24 rounded-full bg-gradient-to-l from-transparent via-[#00d2fd] to-white shadow-[0_0_16px_#00d2fd,0_0_28px_#3cd7ff] animate-travelBeamLeft"></div>
+          </div>
+
+          {/* Big Centered Logo Container with Breathing Pulse Rings */}
+          <div className="relative group select-none cursor-pointer">
             
-            {/* Big Logo Icon with 3D Levitation, Rotate Sheen, and Glow */}
-            <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white/15 p-2.5 flex items-center justify-center shrink-0 border border-white/30 shadow-2xl transition-all duration-500 group-hover:scale-105 group-hover:-translate-y-1.5 group-hover:rotate-2 group-hover:shadow-[0_0_30px_rgba(60,215,255,0.5)]">
+            {/* Concentric Pulsating Cyan Aura Rings that radiate outwards */}
+            <div className="absolute -inset-4 rounded-[36px] border border-cyan-400/35 animate-pulseGlowRing pointer-events-none"></div>
+            <div className="absolute -inset-8 rounded-[44px] border border-cyan-400/20 animate-pulseGlowRing pointer-events-none" style={{ animationDelay: '1.4s' }}></div>
+
+            {/* Glowing Backlight Flare on Hover */}
+            <div className="absolute -inset-2 rounded-3xl bg-gradient-to-tr from-cyan-400 via-secondary to-blue-500 opacity-25 group-hover:opacity-60 blur-2xl transition-all duration-700 pointer-events-none"></div>
+
+            {/* Big Glass Card */}
+            <div className="relative w-36 h-36 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-3xl bg-white/10 group-hover:bg-white/15 backdrop-blur-2xl p-4 sm:p-5 border border-white/25 group-hover:border-cyan-300/80 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.5),0_0_40px_rgba(0,210,253,0.3)] transition-all duration-500 flex items-center justify-center group-hover:scale-105 group-hover:-translate-y-2">
               <img 
                 src="/logo.png" 
                 alt="FinMitra Big Emblem" 
-                className="w-full h-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.35)] transition-transform duration-500 group-hover:scale-110" 
+                className="w-full h-full object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.4)] animate-floatGentle transition-transform duration-500 group-hover:scale-110" 
               />
-              {/* Verified Sovereign Badge on bottom right of logo */}
-              <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-secondary-fixed text-primary flex items-center justify-center shadow-lg border-2 border-primary-container">
-                <span className="material-symbols-outlined text-[14px] font-bold">verified</span>
-              </div>
-            </div>
-
-            {/* Typography & Hover Reaction */}
-            <div className="flex-1 min-w-0">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary/30 text-secondary-fixed text-[11px] font-semibold border border-secondary/40 mb-1.5 group-hover:bg-secondary-fixed group-hover:text-primary transition-colors">
-                <span className="w-1.5 h-1.5 rounded-full bg-secondary-fixed group-hover:bg-primary animate-pulse"></span>
-                <span>FinMitra Intelligence Core</span>
-              </div>
-
-              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2 group-hover:text-secondary-fixed transition-colors">
-                FinMitra AI
-                <span className="material-symbols-outlined text-[18px] opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 text-secondary-fixed">
-                  auto_awesome
-                </span>
-              </h2>
-
-              <p className="text-xs text-on-primary-container mt-1 line-clamp-2 leading-relaxed">
-                Deterministic cashflow oversight, autonomous ledger reconciliation, and personalized wealth intelligence.
-              </p>
-
-              <div className="mt-2.5 flex items-center gap-3 text-[11px] text-white/70">
-                <span className="flex items-center gap-1 text-secondary-fixed font-medium">
-                  <span className="material-symbols-outlined text-[13px]">touch_app</span>
-                  Hover or click to cycle
-                </span>
-                <span>&bull;</span>
-                <span className="text-white/60">AES-256 Vaulted</span>
+              {/* Corner Verified Chip */}
+              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-secondary-fixed text-primary flex items-center justify-center shadow-lg border-2 border-primary-container">
+                <span className="material-symbols-outlined text-[17px] font-bold">verified</span>
               </div>
             </div>
 
           </div>
-        </div>
 
-        {/* Center Showcase: Animated Quotes Carousel */}
-        <div className="relative z-10 my-10 lg:my-auto flex flex-col max-w-xl">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-secondary/20 text-secondary-fixed w-fit mb-6 border border-secondary/30">
-            <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-              {currentQuote.icon}
-            </span>
-            <span className="text-xs uppercase tracking-widest font-semibold">
-              {currentQuote.badge}
-            </span>
+          {/* VERTICAL TRAVELING BLUE TRACE LINE (from logo downwards to text) */}
+          <div className="relative w-[2px] h-10 bg-gradient-to-b from-cyan-400/80 via-cyan-500/30 to-transparent my-3 overflow-hidden">
+            <div className="absolute left-[-2px] w-[6px] h-6 rounded-full bg-gradient-to-b from-transparent via-[#00d2fd] to-white shadow-[0_0_12px_#00d2fd] animate-travelBeamVertical"></div>
           </div>
 
-          {/* Animated Quote Content */}
-          <div key={activeQuote} className="min-h-[150px] animate-quoteFade flex flex-col justify-center">
-            <p className="text-2xl sm:text-3xl font-semibold text-white leading-snug tracking-tight">
-              &ldquo;{currentQuote.quote}&rdquo;
+          {/* Typography Under Centered Logo */}
+          <div className="text-center mt-1">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary/20 text-secondary-fixed text-xs font-semibold border border-secondary/30 mb-3">
+              <span className="material-symbols-outlined text-[15px]" style={{ fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
+              <span>AI Wealth Intelligence</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              FinMitra
+            </h1>
+            <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-secondary-fixed/90 mt-1.5">
+              Personal Wealth &amp; Finance
             </p>
-            <p className="mt-3 text-sm text-on-primary-container leading-relaxed">
-              {currentQuote.desc}
+            <p className="text-xs text-on-primary-container max-w-xs sm:max-w-sm mx-auto mt-3 leading-relaxed">
+              Autonomous cashflow oversight, deterministic expense reconciliation, and sovereign portfolio intelligence.
             </p>
           </div>
 
-          {/* Carousel Navigation & Controls */}
-          <div className="flex items-center justify-between mt-6 pt-4 border-t border-white/10">
-            {/* Pill Progress Dots */}
-            <div className="flex items-center gap-2">
-              {AI_QUOTES.map((_, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setActiveQuote(idx)}
-                  className={`h-2 rounded-full transition-all duration-300 ${
-                    activeQuote === idx
-                      ? 'w-8 bg-secondary-fixed shadow-[0_0_10px_rgba(60,215,255,0.5)]'
-                      : 'w-2 bg-white/20 hover:bg-white/40'
-                  }`}
-                  aria-label={`Jump to quote ${idx + 1}`}
-                />
-              ))}
-            </div>
-
-            {/* Prev / Next Chevrons */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setActiveQuote((prev) => (prev - 1 + AI_QUOTES.length) % AI_QUOTES.length)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors text-white"
-                aria-label="Previous quote"
-              >
-                <span className="material-symbols-outlined text-[18px]">chevron_left</span>
-              </button>
-              <button
-                onClick={() => setActiveQuote((prev) => (prev + 1) % AI_QUOTES.length)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors text-white"
-                aria-label="Next quote"
-              >
-                <span className="material-symbols-outlined text-[18px]">chevron_right</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Ambient Mini Metric Card */}
-          <div className="mt-8 rounded-xl bg-white/10 backdrop-blur-md p-5 text-white border border-white/15 shadow-lg">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-secondary-fixed"></span>
-                <span className="text-xs font-medium tracking-wide text-on-primary-container">
-                  Live Financial Telemetry
-                </span>
-              </div>
-              <span className="text-xs px-2 py-0.5 rounded bg-secondary/30 text-secondary-fixed font-semibold">
-                {currentQuote.status}
-              </span>
-            </div>
-
-            <div className="flex items-baseline justify-between">
-              <div>
-                <div className="text-2xl font-bold text-secondary-fixed-dim">
-                  {currentQuote.metric}
-                </div>
-                <p className="text-xs text-on-primary-container mt-0.5">
-                  {currentQuote.metricSub}
-                </p>
-              </div>
-              <div className="text-right">
-                <span className="text-sm font-semibold text-white">0 Unreconciled</span>
-                <p className="text-xs text-on-primary-container">All accounts balanced</p>
-              </div>
-            </div>
-
-            {/* Sparkline Bar Visualization */}
-            <div className="mt-4 pt-3 flex items-center gap-3">
-              <div className="h-5 w-full flex items-end gap-1.5">
-                <div className="w-full bg-secondary-container/40 rounded-t h-[30%]"></div>
-                <div className="w-full bg-secondary-container/50 rounded-t h-[45%]"></div>
-                <div className="w-full bg-secondary-container/60 rounded-t h-[38%]"></div>
-                <div className="w-full bg-secondary-container/70 rounded-t h-[65%]"></div>
-                <div className="w-full bg-secondary-container/80 rounded-t h-[58%]"></div>
-                <div className="w-full bg-secondary-container/90 rounded-t h-[82%]"></div>
-                <div className="w-full bg-secondary-container rounded-t h-[100%] shadow-[0_0_8px_rgba(0,210,253,0.6)]"></div>
-              </div>
-              <span className="text-xs text-secondary-fixed shrink-0 font-medium">Optimal</span>
-            </div>
-          </div>
         </div>
 
         {/* Quiet Trust Footing */}
-        <div className="relative z-10 pt-6 mt-4 border-t border-white/10 flex flex-wrap items-center gap-y-2 gap-x-3 text-xs text-on-primary-container">
+        <div className="relative z-10 pt-6 mt-4 border-t border-white/10 flex flex-wrap items-center justify-center sm:justify-start gap-y-2 gap-x-3 text-xs text-on-primary-container">
           <span className="inline-flex items-center gap-1.5 text-white/90 font-medium">
             <span className="material-symbols-outlined text-[15px] text-secondary-fixed" style={{ fontVariationSettings: "'FILL' 1" }}>
               verified_user
@@ -331,6 +177,7 @@ export default function AuthPage() {
           <span className="text-white/30">•</span>
           <span>Zero-Knowledge Privacy</span>
         </div>
+
       </div>
 
       {/* =========================================================================
