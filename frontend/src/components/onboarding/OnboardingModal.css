@@ -267,3 +267,92 @@
   text-align: left;
   margin-top: -2px;
 }
+
+/* Multi-Category Budget Builder */
+.budget-builder-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0;
+}
+
+.budget-row-card {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr auto;
+  gap: 10px;
+  align-items: flex-end;
+  background: var(--surface-container-low);
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--outline-variant);
+  transition: all 0.2s ease;
+}
+
+.budget-row-card:hover {
+  border-color: var(--secondary);
+}
+
+@media (max-width: 520px) {
+  .budget-row-card {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+.btn-remove-budget {
+  height: 44px;
+  width: 44px;
+  border-radius: 8px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: transparent;
+  color: #ef4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.btn-remove-budget:hover {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: #ef4444;
+}
+
+.btn-add-budget {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--secondary);
+  background: transparent;
+  color: var(--secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin: 4px 0 8px 0;
+}
+
+.btn-add-budget:hover {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+.budget-summary-box {
+  width: 100%;
+  background: var(--surface-container);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+

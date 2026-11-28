@@ -6,6 +6,19 @@ import { profileApi } from '../../api/profileApi';
 import RupeeCoinLoader from '../common/RupeeCoinLoader';
 import './OnboardingModal.css';
 
+const AVAILABLE_CATEGORIES = [
+  { value: 'Food', label: 'Food & Dining' },
+  { value: 'Travel & Transport', label: 'Travel & Transport' },
+  { value: 'Online Shopping', label: 'Online Shopping' },
+  { value: 'Entertainment', label: 'Entertainment & Leisure' },
+  { value: 'Utilities', label: 'Bills & Utilities' },
+  { value: 'Groceries', label: 'Groceries & Supplies' },
+  { value: 'Health', label: 'Health & Medical' },
+  { value: 'Rent', label: 'Housing & Rent' },
+  { value: 'Education', label: 'Education & Learning' },
+  { value: 'Other', label: 'Other Miscellaneous' }
+];
+
 export default function OnboardingModal({ user, onComplete }) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -27,9 +40,43 @@ export default function OnboardingModal({ user, onComplete }) {
   const [targetRetirementAge, setTargetRetirementAge] = useState('55');
   const [riskTolerance, setRiskTolerance] = useState('Moderate');
 
-  // Step 4: Initial Budget
-  const [budgetCategory, setBudgetCategory] = useState('Food');
-  const [budgetLimit, setBudgetLimit] = useState('8000');
+  // Step 4: Multi-Category Budgets
+  const [budgets, setBudgets] = useState([
+    { category: 'Food', limitAmount: '8000' }
+  ]);
+
+  const handleBudgetCategoryChange = (index, newCat) => {
+    setBudgets(prev => {
+      const copy = [...prev];
+      copy[index] = { ...copy[index], category: newCat };
+      return copy;
+    });
+  };
+
+  const handleBudgetAmountChange = (index, newAmount) => {
+    setBudgets(prev => {
+      const copy = [...prev];
+      copy[index] = { ...copy[index], limitAmount: newAmount };
+      return copy;
+    });
+  };
+
+  const handleAddBudgetRow = () => {
+    const used = budgets.map(b => b.category);
+    const nextAvail = AVAILABLE_CATEGORIES.find(c => !used.includes(c.value));
+    const nextCategory = nextAvail ? nextAvail.value : 'Travel & Transport';
+    setBudgets(prev => [
+      ...prev,
+      { category: nextCategory, limitAmount: '' }
+    ]);
+  };
+
+  const handleRemoveBudgetRow = (index) => {
+    if (budgets.length <= 1) return;
+    setBudgets(prev => prev.filter((_, idx) => idx !== index));
+  };
+
+  const totalBudgetAllocated = budgets.reduce((sum, b) => sum + (parseFloat(b.limitAmount) || 0), 0);
 
   const handleNext = () => {
     if (step === 1) {
@@ -84,8 +131,9 @@ export default function OnboardingModal({ user, onComplete }) {
 
   const handleFinish = async (e) => {
     e.preventDefault();
-    if (!budgetLimit || parseFloat(budgetLimit) <= 0) {
-      alert('Please enter a monthly budget limit.');
+    const validBudgets = budgets.filter(b => b.limitAmount && parseFloat(b.limitAmount) > 0);
+    if (validBudgets.length === 0) {
+      alert('Please enter at least one monthly category budget limit.');
       return;
     }
 
@@ -135,12 +183,16 @@ export default function OnboardingModal({ user, onComplete }) {
         });
       }
 
-      // 4. Set initial Category Budget Limit
-      if (parseFloat(budgetLimit) > 0) {
-        await budgetApi.setBudget({
-          category: budgetCategory,
-          limitAmount: parseFloat(budgetLimit)
-        });
+      // 4. Set Category Budget Limits (ALL categories added by user)
+      for (const b of validBudgets) {
+        try {
+          await budgetApi.setBudget({
+            category: b.category,
+            limitAmount: parseFloat(b.limitAmount)
+          });
+        } catch (bErr) {
+          console.warn(`Could not set budget for ${b.category}:`, bErr);
+        }
       }
 
       // 5. Mark user as onboarded in localStorage
@@ -404,36 +456,107 @@ export default function OnboardingModal({ user, onComplete }) {
             </div>
           )}
 
-          {/* STEP 4: Budget Goal & Dashboard Entry */}
+          {/* STEP 4: Multi-Category Budgets & Dashboard Entry */}
           {step === 4 && (
             <div className="step-content">
               <div className="step-icon-badge">
                 <PieChart size={24} />
               </div>
-              <h3>4. Set Your Initial Budget Cap</h3>
-              <p className="step-desc">Pick one category you want to monitor closely this month.</p>
+              <h3>4. Set Your Category Budgets</h3>
+              <p className="step-desc">
+                Set monthly spending limits for categories (e.g. Food, Travel, Shopping). Add more anytime.
+              </p>
 
-              <div className="input-group">
-                <label>Budget Category</label>
-                <select value={budgetCategory} onChange={(e) => setBudgetCategory(e.target.value)}>
-                  <option value="Food">Food & Dining</option>
-                  <option value="Online Shopping">Online Shopping</option>
-                  <option value="Travel & Transport">Travel & Transport</option>
-                  <option value="Entertainment">Entertainment</option>
-                  <option value="Rent">Rent</option>
-                </select>
+              {/* Dynamic Budget Rows */}
+              <div className="budget-builder-list">
+                {budgets.map((b, index) => {
+                  const usedByOthers = budgets
+                    .filter((_, idx) => idx !== index)
+                    .map(item => item.category);
+
+                  return (
+                    <div key={index} className="budget-row-card">
+                      {/* Category Dropdown */}
+                      <div className="input-group" style={{ margin: 0 }}>
+                        <label>Category {index + 1}</label>
+                        <select 
+                          value={b.category} 
+                          onChange={(e) => handleBudgetCategoryChange(index, e.target.value)}
+                        >
+                          {AVAILABLE_CATEGORIES.map(cat => (
+                            <option 
+                              key={cat.value} 
+                              value={cat.value}
+                              disabled={usedByOthers.includes(cat.value)}
+                            >
+                              {cat.label} {usedByOthers.includes(cat.value) ? '(Added)' : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Limit Amount Input */}
+                      <div className="input-group" style={{ margin: 0 }}>
+                        <label>Monthly Limit (₹) *</label>
+                        <input
+                          type="number"
+                          placeholder="e.g. 8000"
+                          value={b.limitAmount}
+                          onChange={(e) => handleBudgetAmountChange(index, e.target.value)}
+                          required
+                          autoFocus={index === 0}
+                        />
+                      </div>
+
+                      {/* Remove Button (if more than 1 budget row) */}
+                      {budgets.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveBudgetRow(index)}
+                          className="btn-remove-budget"
+                          title="Remove this category"
+                          aria-label="Remove category budget"
+                        >
+                          <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>delete</span>
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
 
-              <div className="input-group">
-                <label>Monthly Limit (₹) *</label>
-                <input
-                  type="number"
-                  placeholder="e.g. 8000"
-                  value={budgetLimit}
-                  onChange={(e) => setBudgetLimit(e.target.value)}
-                  required
-                  autoFocus
-                />
+              {/* Add Another Category Button */}
+              {budgets.length < AVAILABLE_CATEGORIES.length && (
+                <button
+                  type="button"
+                  onClick={handleAddBudgetRow}
+                  className="btn-add-budget"
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>add_circle</span>
+                  <span>+ Add Another Category Budget</span>
+                </button>
+              )}
+
+              {/* Budget Allocation Summary Box */}
+              <div className="budget-summary-box">
+                <div>
+                  <span style={{ color: 'var(--on-surface-variant)', fontWeight: 500 }}>Total Monthly Budgets:</span>
+                  <span style={{ marginLeft: '8px', fontWeight: 700, color: 'var(--on-surface)', fontSize: '0.95rem' }}>
+                    ₹{totalBudgetAllocated.toLocaleString('en-IN')}
+                  </span>
+                </div>
+                {parseFloat(income) > 0 && (
+                  <span style={{ 
+                    fontSize: '0.72rem', 
+                    fontWeight: 700, 
+                    padding: '2px 8px', 
+                    borderRadius: '6px', 
+                    background: 'var(--secondary-container)', 
+                    color: 'var(--on-secondary-container)' 
+                  }}>
+                    {Math.round((totalBudgetAllocated / parseFloat(income)) * 100)}% of Income
+                  </span>
+                )}
               </div>
 
               <div className="btn-row">
