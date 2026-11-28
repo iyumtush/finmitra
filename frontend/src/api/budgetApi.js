@@ -1,9 +1,11 @@
 /**
  * FinMitra Budget API (Java Spring Boot REST Connector)
- * Calls /api/budgets with Bearer JWT Authentication.
+ * Features Instant Local Optimistic Persistence + Fast Backend Sync.
  */
 
 import { transactionApi } from './transactionApi';
+
+const LOCAL_BUDGET_KEY = 'finmitra_cached_budgets';
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem('finmitra_token');
@@ -13,18 +15,52 @@ const getAuthHeaders = () => {
   };
 };
 
+const getLocalBudgets = () => {
+  try {
+    const raw = localStorage.getItem(LOCAL_BUDGET_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+};
+
+const saveLocalBudgets = (budgets) => {
+  try {
+    localStorage.setItem(LOCAL_BUDGET_KEY, JSON.stringify(budgets));
+  } catch (e) {
+    console.warn('Could not save local budgets:', e);
+  }
+};
+
+const notifyDataUpdated = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('finmitra_data_updated'));
+  }
+};
+
 export const budgetApi = {
   getBudgets: async () => {
-    let budgets = [];
+    let budgets = getLocalBudgets();
+
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+
       const res = await fetch('/api/budgets', {
-        headers: getAuthHeaders()
+        headers: getAuthHeaders(),
+        signal: controller.signal
       });
+      clearTimeout(timeoutId);
+
       if (res.ok) {
-        budgets = await res.json();
+        const serverBudgets = await res.json();
+        if (Array.isArray(serverBudgets) && serverBudgets.length > 0) {
+          budgets = serverBudgets;
+          saveLocalBudgets(budgets);
+        }
       }
     } catch (err) {
-      console.warn('Failed to fetch budgets from backend API:', err);
+      console.warn('Backend budgets fetch deferred/offline, using local cache:', err.message);
     }
 
     // Fetch transactions to compute spent amounts per category
@@ -37,7 +73,8 @@ export const budgetApi = {
 
     const spentPerCategory = {};
     transactions.forEach((t) => {
-      if (t.type === 'EXPENSE') {
+      const typeUpper = (t.type || '').toUpperCase();
+      if (typeUpper === 'EXPENSE') {
         const cat = t.category;
         spentPerCategory[cat] = (spentPerCategory[cat] || 0) + Number(t.amount || 0);
       }
@@ -51,26 +88,44 @@ export const budgetApi = {
   },
 
   setBudget: async (budgetData) => {
-    const body = {
-      category: budgetData.category,
-      limitAmount: parseFloat(budgetData.limitAmount || budgetData.amount)
+    const cat = budgetData.category;
+    const limit = parseFloat(budgetData.limitAmount || budgetData.amount || 0);
+    const item = {
+      category: cat,
+      limitAmount: limit,
+      limit_amount: limit
     };
 
-    const res = await fetch('/api/budgets', {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(body)
-    });
+    // 1. Optimistic instant local save (0ms - UI updates immediately)
+    const current = getLocalBudgets();
+    const updated = [...current.filter(b => b.category !== cat), item];
+    saveLocalBudgets(updated);
+    notifyDataUpdated();
 
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || 'Failed to save budget');
+    // 2. Concurrently sync with Java backend
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+
+      const res = await fetch('/api/budgets', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ category: cat, limitAmount: limit }),
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+
+      if (res.ok) {
+        const data = await res.json();
+        return {
+          ...data,
+          limitAmount: data.limitAmount !== undefined ? data.limitAmount : data.limit_amount
+        };
+      }
+    } catch (err) {
+      console.warn('Backend sync for budget deferred/offline:', err.message);
     }
 
-    const data = await res.json();
-    return {
-      ...data,
-      limitAmount: data.limitAmount !== undefined ? data.limitAmount : data.limit_amount
-    };
+    return item;
   }
 };

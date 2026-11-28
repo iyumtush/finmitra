@@ -15,6 +15,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isOnboarded, setIsOnboarded] = useState(true);
+  const [dashboardKey, setDashboardKey] = useState(0);
 
   useEffect(() => {
     if (user?.email) {
@@ -34,8 +35,12 @@ export default function DashboardPage() {
       localStorage.setItem(`finmitra_onboarded_${user.email}`, 'true');
     }
     setIsOnboarded(true);
-    // Refresh tab state to reload dashboard
+    setDashboardKey(prev => prev + 1);
     setActiveTab('dashboard');
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('finmitra_data_updated'));
+    }
   };
 
   return (
@@ -52,25 +57,25 @@ export default function DashboardPage() {
       <div className="flex-1 flex flex-col h-screen overflow-hidden pb-16 md:pb-0">
         <TopHeader onNavigateTab={(tab) => setActiveTab(tab)} />
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto" key={`content-area-${dashboardKey}`}>
           {activeTab === 'dashboard' && (
-            <DashboardView onNavigateTab={(tab) => setActiveTab(tab)} />
+            <DashboardView key={`dash-${dashboardKey}`} onNavigateTab={(tab) => setActiveTab(tab)} />
           )}
 
           {activeTab === 'transactions' && (
-            <TransactionsView />
+            <TransactionsView key={`tx-${dashboardKey}`} />
           )}
 
           {activeTab === 'budget' && (
-            <BudgetView />
+            <BudgetView key={`bgt-${dashboardKey}`} />
           )}
 
           {activeTab === 'insights' && (
-            <AIInsightView />
+            <AIInsightView key={`ai-${dashboardKey}`} />
           )}
 
           {activeTab === 'profile' && (
-            <ProfileView onNavigateTab={(tab) => setActiveTab(tab)} />
+            <ProfileView key={`prof-${dashboardKey}`} onNavigateTab={(tab) => setActiveTab(tab)} />
           )}
         </div>
       </div>

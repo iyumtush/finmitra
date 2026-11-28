@@ -146,7 +146,7 @@ export default function OnboardingModal({ user, onComplete }) {
     const today = new Date().toISOString().split('T')[0];
 
     try {
-      // 1. Save User Profile with real data
+      // 1. Save User Profile with real data immediately (0ms)
       const cleanProfile = {
         fullName: fullName.trim() || user?.name || 'FinMitra User',
         age: parseInt(age) || 25,
@@ -166,54 +166,71 @@ export default function OnboardingModal({ user, onComplete }) {
       };
       profileApi.saveUserProfile(cleanProfile, user?.email);
 
-      // 2. Log initial Salary Income Transaction
+      // 2. Prepare concurrent operations for immediate local save & parallel backend sync
+      const syncPromises = [];
+
+      // Initial Salary Income Transaction
       if (parseFloat(income) > 0) {
-        await transactionApi.createTransaction({
-          amount: parseFloat(income),
-          category: 'Salary',
-          note: 'Monthly salary / income baseline',
-          type: 'INCOME',
-          date: today
-        });
+        syncPromises.push(
+          transactionApi.createTransaction({
+            amount: parseFloat(income),
+            category: 'Salary',
+            note: 'Monthly salary / income baseline',
+            type: 'INCOME',
+            date: today
+          })
+        );
       }
 
-      // 3. Log initial Fixed Expense Transaction
+      // Initial Fixed Expense Transaction
       if (parseFloat(fixedExpenses) > 0) {
-        await transactionApi.createTransaction({
-          amount: parseFloat(fixedExpenses),
-          category: 'Rent',
-          note: 'Monthly fixed living expenses',
-          type: 'EXPENSE',
-          date: today
-        });
+        syncPromises.push(
+          transactionApi.createTransaction({
+            amount: parseFloat(fixedExpenses),
+            category: 'Rent',
+            note: 'Monthly fixed living expenses',
+            type: 'EXPENSE',
+            date: today
+          })
+        );
       }
 
-      // 4. Set Category Budget Limits (for every category filled by the user)
+      // Category Budget Limits (for every category filled by the user)
       for (const b of validBudgets) {
-        try {
-          await budgetApi.setBudget({
+        syncPromises.push(
+          budgetApi.setBudget({
             category: b.category,
             limitAmount: parseFloat(b.limitAmount)
-          });
-        } catch (bErr) {
-          console.warn(`Could not set budget for ${b.category}:`, bErr);
-        }
+          })
+        );
       }
 
-      // 5. Mark user as onboarded in localStorage
+      // 3. Mark user as onboarded in localStorage
       localStorage.setItem(`finmitra_onboarded_${user?.email || 'user'}`, 'true');
 
-      // Allow the transparent loader animation to run smoothly before transitioning
-      await new Promise(r => setTimeout(r, 1600));
+      // Await all parallel operations with a fast 1500ms safety timeout so user is never stalled
+      await Promise.race([
+        Promise.allSettled(syncPromises),
+        new Promise(r => setTimeout(r, 1500))
+      ]);
+
+      // Broadcast update event so all views refresh in 0ms
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('finmitra_data_updated'));
+      }
+
+      // Quick smooth handoff transition (250ms)
+      await new Promise(r => setTimeout(r, 250));
 
       if (onComplete) {
         onComplete();
       }
     } catch (err) {
       console.error('Onboarding Profile Setup Error:', err);
-      // Fallback mark onboarded so user isn't permanently locked
       localStorage.setItem(`finmitra_onboarded_${user?.email || 'user'}`, 'true');
-      await new Promise(r => setTimeout(r, 1000));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('finmitra_data_updated'));
+      }
       if (onComplete) onComplete();
     } finally {
       setLoading(false);

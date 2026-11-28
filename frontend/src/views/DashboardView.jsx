@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { transactionApi } from '../api/transactionApi';
+import { profileApi } from '../api/profileApi';
 import { useAuth } from '../context/AuthContext';
 import ExportDropdown from '../components/common/ExportDropdown';
 
@@ -37,6 +38,18 @@ export default function DashboardView({ onNavigateTab }) {
 
   useEffect(() => {
     fetchData();
+
+    const handleDataUpdate = () => {
+      fetchData();
+    };
+
+    window.addEventListener('finmitra_data_updated', handleDataUpdate);
+    window.addEventListener('storage', handleDataUpdate);
+
+    return () => {
+      window.removeEventListener('finmitra_data_updated', handleDataUpdate);
+      window.removeEventListener('storage', handleDataUpdate);
+    };
   }, []);
 
   const handleUpdateSalary = async (e) => {
@@ -98,8 +111,15 @@ export default function DashboardView({ onNavigateTab }) {
     }
   });
 
-  const savings = totalIncome - totalExpense;
-  const totalBalance = savings; 
+  // Fallback to userProfile baseline if transactions are momentarily syncing
+  const userProfile = profileApi.getUserProfile(user?.email);
+  const profileIncome = Number(userProfile?.monthlyIncome) || 0;
+  const profileExpense = Number(userProfile?.monthlyFixedExpenses) || 0;
+
+  const displayIncome = totalIncome > 0 ? totalIncome : profileIncome;
+  const displayExpense = totalExpense > 0 ? totalExpense : profileExpense;
+  const displaySavings = totalIncome > 0 ? (totalIncome - totalExpense) : (displayIncome - displayExpense);
+  const displayBalance = displaySavings;
 
   const expenseTx = filteredTransactions.filter(t => (t.type || '').toUpperCase() === 'EXPENSE');
   
@@ -117,6 +137,11 @@ export default function DashboardView({ onNavigateTab }) {
     else if (dayOfMonth >= 22 && dayOfMonth <= 28) weeksMap['Week 4'] += Number(t.amount || 0);
     else if (dayOfMonth >= 29) weeksMap['Week 5'] += Number(t.amount || 0);
   });
+
+  // If no weekly transaction logged yet but fixed expenses exist, show baseline in Week 1
+  if (expenseTx.length === 0 && displayExpense > 0) {
+    weeksMap['Week 1'] = displayExpense;
+  }
 
   realTrendData = [
     { name: 'Week 1', Spend: weeksMap['Week 1'] },
@@ -141,7 +166,6 @@ export default function DashboardView({ onNavigateTab }) {
     dailyMap[dateStr] += Number(t.amount || 0);
   });
   
-  // Sort daily data by actual date chronologically
   dailyTrendData = Object.keys(dailyMap)
     .sort((a, b) => new Date(a + ` ${new Date().getFullYear()}`) - new Date(b + ` ${new Date().getFullYear()}`))
     .map(key => ({
@@ -171,10 +195,13 @@ export default function DashboardView({ onNavigateTab }) {
 
   const chartData = viewMode === 'months' ? monthlyTrendData : (viewMode === 'weeks' ? realTrendData : dailyTrendData);
 
-  // Get recent 5 transactions
-  const recentTransactions = [...transactions]
-    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
-    .slice(0, 5);
+  // Get recent 5 transactions with reliable baseline fallback
+  const recentTransactions = transactions.length > 0
+    ? [...transactions].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, 5)
+    : [
+        ...(displayIncome > 0 ? [{ id: 'init-1', category: 'Salary', note: 'Monthly salary / income baseline', type: 'INCOME', amount: displayIncome, date: new Date().toISOString().split('T')[0] }] : []),
+        ...(displayExpense > 0 ? [{ id: 'init-2', category: 'Rent', note: 'Monthly fixed living expenses', type: 'EXPENSE', amount: displayExpense, date: new Date().toISOString().split('T')[0] }] : [])
+      ];
 
   const getCategoryIcon = (cat) => {
     cat = (cat || '').toLowerCase();
@@ -199,7 +226,7 @@ export default function DashboardView({ onNavigateTab }) {
         
         <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-sm min-w-[280px]">
           <p className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Total Balance</p>
-          <h3 className="font-display-lg text-display-lg text-primary">₹{totalBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h3>
+          <h3 className="font-display-lg text-display-lg text-primary">₹{displayBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h3>
           <div className="flex items-center gap-1 mt-2 text-secondary">
             <span className="material-symbols-outlined text-sm">trending_up</span>
             <span className="font-label-md text-label-md">+0.0% this month</span>
@@ -215,7 +242,7 @@ export default function DashboardView({ onNavigateTab }) {
               <p className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Total Income</p>
               <button 
                 onClick={() => {
-                  setNewIncome(totalIncome.toString());
+                  setNewIncome(displayIncome.toString());
                   setShowIncomeModal(true);
                 }} 
                 className="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center"
@@ -224,7 +251,7 @@ export default function DashboardView({ onNavigateTab }) {
                 <span className="material-symbols-outlined text-[16px]">edit</span>
               </button>
             </div>
-            <p className="font-headline-md text-headline-md text-primary mt-1">₹{totalIncome.toLocaleString('en-IN')}</p>
+            <p className="font-headline-md text-headline-md text-primary mt-1">₹{displayIncome.toLocaleString('en-IN')}</p>
           </div>
           <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30">
             <svg className="w-full h-full text-secondary stroke-current fill-none" preserveAspectRatio="none" strokeWidth="2" viewBox="0 0 100 40">
@@ -236,7 +263,7 @@ export default function DashboardView({ onNavigateTab }) {
         <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-sm flex flex-col justify-between h-40 relative overflow-hidden">
           <div className="relative z-10">
             <p className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Total Expenses</p>
-            <p className="font-headline-md text-headline-md text-primary mt-1">₹{totalExpense.toLocaleString('en-IN')}</p>
+            <p className="font-headline-md text-headline-md text-primary mt-1">₹{displayExpense.toLocaleString('en-IN')}</p>
           </div>
           <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30">
             <svg className="w-full h-full text-error stroke-current fill-none" preserveAspectRatio="none" strokeWidth="2" viewBox="0 0 100 40">
@@ -248,7 +275,7 @@ export default function DashboardView({ onNavigateTab }) {
         <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-sm flex flex-col justify-between h-40 relative overflow-hidden">
           <div className="relative z-10">
             <p className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Net Savings</p>
-            <p className="font-headline-md text-headline-md text-primary mt-1">₹{savings.toLocaleString('en-IN')}</p>
+            <p className="font-headline-md text-headline-md text-primary mt-1">₹{displaySavings.toLocaleString('en-IN')}</p>
           </div>
           <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30">
             <svg className="w-full h-full text-secondary stroke-current fill-none" preserveAspectRatio="none" strokeWidth="2" viewBox="0 0 100 40">
