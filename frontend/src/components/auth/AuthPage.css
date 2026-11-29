@@ -277,3 +277,30 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+
+/* ─── Kill browser autofill white/blue background (dark mode inputs) ─── */
+.auth-input-dark:-webkit-autofill,
+.auth-input-dark:-webkit-autofill:hover,
+.auth-input-dark:-webkit-autofill:focus,
+.auth-input-dark:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  box-shadow: 0 0 0 1000px transparent inset !important;
+  -webkit-text-fill-color: #e2e2e5 !important;
+  caret-color: #00d2fd;
+  transition: background-color 9999s ease-in-out 0s;
+  background-color: transparent !important;
+}
+
+/* ─── Kill browser autofill white/blue background (light mode inputs) ─── */
+.auth-input-light:-webkit-autofill,
+.auth-input-light:-webkit-autofill:hover,
+.auth-input-light:-webkit-autofill:focus,
+.auth-input-light:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  box-shadow: 0 0 0 1000px transparent inset !important;
+  -webkit-text-fill-color: #191c1e !important;
+  caret-color: #00677e;
+  transition: background-color 9999s ease-in-out 0s;
+  background-color: transparent !important;
+}
