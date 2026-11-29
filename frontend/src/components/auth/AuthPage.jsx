@@ -1,8 +1,34 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import RupeeCoinLoader from '../common/RupeeCoinLoader';
+import AuthBackdrop from './AuthBackdrop';
+import GoogleMaintenancePage from './GoogleMaintenancePage';
+import { getAuthThemeTokens } from './authTheme';
 import './AuthPage.css';
+
+function isMaintenanceUrl() {
+  return window.location.hash === '#maintenance' || window.location.pathname === '/maintenance';
+}
+
+function runViewTransition(updateDom, direction) {
+  if (typeof document.startViewTransition !== 'function') {
+    updateDom();
+    return;
+  }
+  try {
+    const vt = document.startViewTransition({
+      update: () => flushSync(updateDom),
+      types: [direction],
+    });
+    // Ignore expected AbortError if user triggers a rapid overlapping navigation
+    vt?.ready?.catch(() => {});
+    vt?.finished?.catch(() => {});
+    vt?.updateCallbackDone?.catch(() => {});
+  } catch {
+    updateDom();
+  }
+}
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -13,9 +39,84 @@ export default function AuthPage() {
   const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [showGoogleMaintenance, setShowGoogleMaintenance] = useState(isMaintenanceUrl);
+
+  const headingRef = useRef(null);
+  const isMaintenanceRef = useRef(showGoogleMaintenance);
+  const nameId = useId();
+  const emailId = useId();
+  const passwordId = useId();
+  const rememberId = useId();
 
   const { login, signup, loading, error, isConfigured } = useAuth();
   const { isDarkMode, toggleTheme } = useTheme();
+  const t = getAuthThemeTokens(isDarkMode);
+
+  useEffect(() => {
+    isMaintenanceRef.current = showGoogleMaintenance;
+    if (!showGoogleMaintenance) {
+      document.title = isLogin ? 'Sign In | FinMitra' : 'Create Account | FinMitra';
+    }
+  }, [isLogin, showGoogleMaintenance]);
+
+  useEffect(() => {
+    const syncWithLocation = () => {
+      const targetMaintenance = isMaintenanceUrl();
+      if (targetMaintenance !== isMaintenanceRef.current) {
+        isMaintenanceRef.current = targetMaintenance;
+        const direction = targetMaintenance ? 'forward' : 'backward';
+        runViewTransition(() => {
+          setShowGoogleMaintenance(targetMaintenance);
+        }, direction);
+        if (!targetMaintenance) {
+          requestAnimationFrame(() => headingRef.current?.focus());
+        }
+      }
+    };
+
+    window.addEventListener('popstate', syncWithLocation);
+    window.addEventListener('hashchange', syncWithLocation);
+    return () => {
+      window.removeEventListener('popstate', syncWithLocation);
+      window.removeEventListener('hashchange', syncWithLocation);
+    };
+  }, []);
+
+  const navigateToMaintenance = useCallback(() => {
+    if (!isMaintenanceUrl()) {
+      window.history.pushState({ authView: 'maintenance' }, '', '#maintenance');
+    }
+    if (!isMaintenanceRef.current) {
+      isMaintenanceRef.current = true;
+      runViewTransition(() => {
+        setShowGoogleMaintenance(true);
+      }, 'forward');
+    }
+  }, []);
+
+  const navigateBackToAuth = useCallback((nextIsLogin = true) => {
+    if (window.location.hash === '#maintenance') {
+      if (window.history.state?.authView === 'maintenance') {
+        window.history.back();
+      } else {
+        window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}`);
+      }
+    } else if (window.location.pathname === '/maintenance') {
+      window.history.pushState({}, '', '/');
+    }
+
+    isMaintenanceRef.current = false;
+    runViewTransition(() => {
+      setIsLogin(nextIsLogin);
+      setLocalError('');
+      setSuccessMessage('');
+      setShowGoogleMaintenance(false);
+    }, 'backward');
+
+    requestAnimationFrame(() => {
+      headingRef.current?.focus();
+    });
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -50,405 +151,344 @@ export default function AuthPage() {
     }
   };
 
-  /* ─── Theme-aware values ─── */
-  const dark = isDarkMode;
+  if (showGoogleMaintenance) {
+    return (
+      <GoogleMaintenancePage
+        isDarkMode={isDarkMode}
+        onToggleTheme={toggleTheme}
+        onBackToLogin={() => navigateBackToAuth(true)}
+        onUseEmailSignup={() => navigateBackToAuth(false)}
+      />
+    );
+  }
 
-  // Page background
-  const pageBg = dark
-    ? '#0c0e10'
-    : '#e8edf2';
-
-  // Gradient overlay
-  const pageGradient = dark
-    ? 'radial-gradient(ellipse 80% 60% at 50% -10%, rgba(0,71,135,0.45) 0%, transparent 70%), radial-gradient(ellipse 60% 50% at 90% 100%, rgba(0,78,97,0.35) 0%, transparent 70%)'
-    : 'radial-gradient(ellipse 80% 60% at 50% -10%, rgba(0,103,126,0.18) 0%, transparent 70%), radial-gradient(ellipse 60% 50% at 90% 100%, rgba(0,71,135,0.12) 0%, transparent 70%)';
-
-  // Card glass
-  const cardBg = dark
-    ? 'rgba(255,255,255,0.045)'
-    : 'rgba(255,255,255,0.72)';
-  const cardBorder = dark
-    ? 'rgba(255,255,255,0.1)'
-    : 'rgba(0,103,126,0.18)';
-  const cardShadow = dark
-    ? '0 24px 60px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.08) inset, 0 -1px 0 rgba(0,0,0,0.3) inset'
-    : '0 20px 60px rgba(0,0,0,0.12), 0 1px 0 rgba(255,255,255,0.9) inset';
-
-  // Text colors
-  const textPrimary   = dark ? '#e2e2e5'           : '#191c1e';
-  const textSecondary = dark ? 'rgba(196,198,206,0.6)' : 'rgba(43,47,53,0.65)';
-  const textMuted     = dark ? 'rgba(196,198,206,0.45)' : 'rgba(43,47,53,0.45)';
-
-  // Accent (cyan for dark, teal for light)
-  const accent        = dark ? '#5ad5f9'  : '#00677e';
-  const accentRgba    = dark ? 'rgba(0,210,253,' : 'rgba(0,103,126,';
-  const accentCaret   = dark ? '#00d2fd'  : '#00677e';
-
-  // Input underline
-  const inputBorderRest   = dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.18)';
-  const inputBorderFocus  = dark ? 'rgba(0,210,253,0.9)'    : 'rgba(0,103,126,0.9)';
-
-  // Icon color
-  const iconColor = dark ? `${accentRgba}0.5)` : `${accentRgba}0.6)`;
-
-  // Toggle active
-  const toggleActiveBg     = dark ? 'rgba(0,210,253,0.12)' : 'rgba(0,103,126,0.12)';
-  const toggleActiveBorder = dark ? 'rgba(0,210,253,0.22)' : 'rgba(0,103,126,0.3)';
-
-  // Logo ring
-  const logoBg     = dark ? 'rgba(0,210,253,0.08)'  : 'rgba(0,103,126,0.08)';
-  const logoBorder = dark ? 'rgba(0,210,253,0.3)'   : 'rgba(0,103,126,0.3)';
-  const logoGlow   = dark ? '0 0 32px rgba(0,210,253,0.15), 0 4px 20px rgba(0,0,0,0.4)' : '0 0 24px rgba(0,103,126,0.12), 0 4px 16px rgba(0,0,0,0.1)';
-  const logoFilter = dark ? 'drop-shadow(0 0 10px rgba(0,210,253,0.4))' : 'drop-shadow(0 0 6px rgba(0,103,126,0.3))';
-
-  // Button
-  const btnBg     = dark ? 'linear-gradient(135deg,#004787 0%,#007a9a 100%)' : 'linear-gradient(135deg,#004e61 0%,#00677e 100%)';
-  const btnColor  = '#ffffff';
-  const btnShadow = dark ? '0 4px 20px rgba(0,71,135,0.5), 0 0 0 1px rgba(0,210,253,0.2)' : '0 4px 20px rgba(0,103,126,0.3)';
-
-  // Divider
-  const divBg     = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)';
-
-  // Google button
-  const googleBg     = dark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.8)';
-  const googleBorder = dark ? 'rgba(255,255,255,0.1)'  : 'rgba(0,0,0,0.12)';
-  const googleText   = dark ? 'rgba(226,226,229,0.85)' : '#191c1e';
-
-  // Theme toggle button
-  const toggleBtnBg     = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.07)';
-  const toggleBtnBorder = dark ? 'rgba(255,255,255,0.1)'  : 'rgba(0,0,0,0.12)';
-  const toggleBtnIcon   = dark ? 'rgba(255,255,255,0.6)'  : 'rgba(0,0,0,0.6)';
-
-  // Input CSS class for autofill overrides
-  const inputClass = dark ? 'auth-input-dark' : 'auth-input-light';
-
-  /* ─── Focus / blur helpers ─── */
-  const onFocus = (e) => {
-    e.currentTarget.parentElement.style.borderBottomColor = inputBorderFocus;
+  const onInputFocus = (e) => {
+    e.currentTarget.parentElement.style.borderBottomColor = t.inputBorderFocus;
   };
-  const onBlur = (e) => {
-    e.currentTarget.parentElement.style.borderBottomColor = inputBorderRest;
+
+  const onInputBlur = (e) => {
+    e.currentTarget.parentElement.style.borderBottomColor = t.inputBorderRest;
+  };
+
+  const handleModeSwitch = (loginMode) => {
+    setIsLogin(loginMode);
+    setLocalError('');
+    setSuccessMessage('');
   };
 
   return (
-    <div
-      className="min-h-screen w-full flex items-center justify-center relative overflow-hidden font-body-md"
-      style={{ background: pageBg }}
-    >
-      {loading && <RupeeCoinLoader fullscreen />}
-
-      {/* Background gradient overlay */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{ background: pageGradient }}
-      />
-      {/* Top-left glow */}
-      <div
-        className="absolute -top-32 -left-24 w-[480px] h-[480px] rounded-full pointer-events-none"
-        style={{ background: `radial-gradient(circle, ${accentRgba}0.07) 0%, transparent 65%)` }}
-      />
-      {/* Bottom-right glow */}
-      <div
-        className="absolute -bottom-40 -right-20 w-[520px] h-[520px] rounded-full pointer-events-none"
-        style={{ background: `radial-gradient(circle, rgba(0,71,135,${dark ? '0.18' : '0.08'}) 0%, transparent 65%)` }}
-      />
-
-      {/* ── Theme toggle ── */}
-      <button
-        onClick={toggleTheme}
-        className="absolute top-5 right-5 z-20 w-9 h-9 rounded-full flex items-center justify-center transition-all hover:scale-105"
-        style={{
-          background: toggleBtnBg,
-          border: `1px solid ${toggleBtnBorder}`,
-          backdropFilter: 'blur(8px)',
-        }}
-        title={`Switch to ${dark ? 'Light' : 'Dark'} Mode`}
-        aria-label="Toggle theme"
-      >
-        <span
-          className="material-symbols-outlined text-[20px]"
-          style={{ color: toggleBtnIcon, fontVariationSettings: "'FILL' 1" }}
-        >
-          {dark ? 'light_mode' : 'dark_mode'}
-        </span>
-      </button>
-
-      {/* ════════ GLASS CARD ════════ */}
-      <div className="relative z-10 w-full px-4" style={{ maxWidth: '420px' }}>
+    <AuthBackdrop tokens={t} onToggleTheme={toggleTheme} loading={loading} maxWidth="420px">
+      {/* ── Logo + Title ── */}
+      <div className="flex flex-col items-center mb-6">
         <div
-          className="rounded-3xl px-8 pt-10 pb-8"
+          className="w-[88px] h-[88px] rounded-[9999px] flex items-center justify-center mb-4 relative"
+          style={{ background: t.logoBg, border: `1.5px solid ${t.logoBorder}`, boxShadow: t.logoGlow }}
+        >
+          <div
+            className="absolute inset-[-6px] rounded-[9999px] pointer-events-none"
+            style={{ border: `1px solid ${t.accentRgba}0.14)` }}
+            aria-hidden="true"
+          />
+          <img
+            src="/logo.png"
+            alt="FinMitra emblem"
+            className="w-12 h-12 object-contain rounded-xl"
+            style={{ filter: t.logoFilter }}
+          />
+        </div>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-xl font-bold tracking-tight text-center outline-none"
+          style={{ color: t.textPrimary }}
+        >
+          {isLogin ? 'Welcome back' : 'Create your account'}
+        </h1>
+        <p className="text-xs text-center mt-1" style={{ color: t.textSecondary }}>
+          {isLogin
+            ? 'Sign in to your FinMitra dashboard'
+            : 'Start your wealth intelligence journey'}
+        </p>
+      </div>
+
+      {/* ── Mode Toggle ── */}
+      <div
+        className="flex p-1 rounded-xl mb-6"
+        style={{
+          background: t.surfaceSubtleBg,
+          border: `1px solid ${t.surfaceSubtleBorder}`,
+        }}
+      >
+        {[
+          { label: 'Sign In', val: true },
+          { label: 'Sign Up', val: false },
+        ].map(({ label, val }) => (
+          <button
+            key={label}
+            type="button"
+            onClick={() => handleModeSwitch(val)}
+            className="auth-focusable flex-1 py-2 text-center rounded-lg text-xs font-semibold transition-all"
+            style={
+              isLogin === val
+                ? {
+                    background: t.toggleActiveBg,
+                    color: t.accent,
+                    boxShadow: '0 1px 6px rgba(0,0,0,0.2)',
+                    border: `1px solid ${t.toggleActiveBorder}`,
+                  }
+                : { color: t.textMuted, border: '1px solid transparent' }
+            }
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* ── Alerts ── */}
+      {!isConfigured && (
+        <div
+          role="alert"
+          className="mb-4 p-3 rounded-xl text-xs leading-relaxed"
+          style={{ background: t.errBg, border: `1px solid ${t.errBorder}`, color: t.errText }}
+        >
+          <strong>Environment variables missing:</strong> VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY not set.
+        </div>
+      )}
+      {(localError || error) && (
+        <div
+          role="alert"
+          className="mb-4 p-3 rounded-xl text-xs flex items-center gap-2"
+          style={{ background: t.errBg, border: `1px solid ${t.errBorder}`, color: t.errText }}
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-[17px]">error</span>
+          <span>{localError || error}</span>
+        </div>
+      )}
+      {successMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mb-4 p-3 rounded-xl text-xs flex items-center gap-2"
+          style={{ background: `${t.accentRgba}0.08)`, border: `1px solid ${t.accentRgba}0.24)`, color: t.accent }}
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-[17px]">check_circle</span>
+          <span>{successMessage}</span>
+        </div>
+      )}
+
+      {/* ── Form ── */}
+      <form className="space-y-5" onSubmit={handleSubmit}>
+        {!isLogin && (
+          <div>
+            <label
+              htmlFor={nameId}
+              className="block text-[11px] font-semibold uppercase tracking-widest mb-2"
+              style={{ color: t.textMuted }}
+            >
+              Full Name
+            </label>
+            <div
+              className="flex items-center gap-3 pb-1.5 transition-colors duration-200"
+              style={{ borderBottom: `1px solid ${t.inputBorderRest}` }}
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-[17px] shrink-0" style={{ color: t.iconColor }}>
+                person
+              </span>
+              <input
+                id={nameId}
+                type="text"
+                autoComplete="name"
+                required
+                placeholder="e.g. Rahul Sharma"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onFocus={onInputFocus}
+                onBlur={onInputBlur}
+                className={`auth-focusable flex-1 bg-transparent outline-none text-sm rounded ${t.inputClass}`}
+                style={{ color: t.inputText, caretColor: t.accentCaret }}
+              />
+            </div>
+          </div>
+        )}
+
+        <div>
+          <label
+            htmlFor={emailId}
+            className="block text-[11px] font-semibold uppercase tracking-widest mb-2"
+            style={{ color: t.textMuted }}
+          >
+            Email ID
+          </label>
+          <div
+            className="flex items-center gap-3 pb-1.5 transition-colors duration-200"
+            style={{ borderBottom: `1px solid ${t.inputBorderRest}` }}
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-[17px] shrink-0" style={{ color: t.iconColor }}>
+              mail
+            </span>
+            <input
+              id={emailId}
+              type="email"
+              autoComplete="email"
+              required
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              onFocus={onInputFocus}
+              onBlur={onInputBlur}
+              className={`auth-focusable flex-1 bg-transparent outline-none text-sm rounded ${t.inputClass}`}
+              style={{ color: t.inputText, caretColor: t.accentCaret }}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor={passwordId}
+            className="block text-[11px] font-semibold uppercase tracking-widest mb-2"
+            style={{ color: t.textMuted }}
+          >
+            Password
+          </label>
+          <div
+            className="flex items-center gap-3 pb-1.5 transition-colors duration-200"
+            style={{ borderBottom: `1px solid ${t.inputBorderRest}` }}
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-[17px] shrink-0" style={{ color: t.iconColor }}>
+              lock
+            </span>
+            <input
+              id={passwordId}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
+              required
+              placeholder="••••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onFocus={onInputFocus}
+              onBlur={onInputBlur}
+              className={`auth-focusable flex-1 bg-transparent outline-none text-sm rounded ${t.inputClass}`}
+              style={{ color: t.inputText, caretColor: t.accentCaret }}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="auth-focusable shrink-0 rounded min-w-[28px] min-h-[28px] flex items-center justify-center transition-opacity hover:opacity-75"
+              style={{ color: t.iconColor }}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-[17px]">
+                {showPassword ? 'visibility' : 'visibility_off'}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Remember + Forgot */}
+        <div className="flex items-center justify-between pt-0.5">
+          <div className="flex items-center gap-2">
+            <input
+              id={rememberId}
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="auth-focusable h-4 w-4 rounded cursor-pointer"
+              style={{ accentColor: t.accentCaret }}
+            />
+            <label htmlFor={rememberId} className="text-[11px] cursor-pointer select-none" style={{ color: t.textMuted }}>
+              Remember me
+            </label>
+          </div>
+          {isLogin && (
+            <button
+              type="button"
+              onClick={() => {
+                setLocalError('');
+                setSuccessMessage('Password recovery link sent to your registered email if an account exists.');
+              }}
+              className="auth-focusable text-[11px] italic rounded px-1.5 py-1 transition-opacity hover:opacity-80"
+              style={{ color: t.accent }}
+            >
+              Forgot Password?
+            </button>
+          )}
+        </div>
+
+        {/* Submit */}
+        <button
+          type="submit"
+          disabled={loading}
+          className="auth-glass-btn auth-focusable w-full h-11 rounded-xl text-sm font-bold tracking-widest uppercase transition-transform active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 mt-1"
           style={{
-            background: cardBg,
-            backdropFilter: 'blur(32px)',
-            WebkitBackdropFilter: 'blur(32px)',
-            border: `1px solid ${cardBorder}`,
-            boxShadow: cardShadow,
+            background: loading ? (t.dark ? 'rgba(0,71,135,0.5)' : 'rgba(0,103,126,0.4)') : t.btnBg,
+            color: t.btnColor,
+            boxShadow: loading ? 'none' : t.btnShadow,
           }}
         >
-
-          {/* ── Logo + Title ── */}
-          <div className="flex flex-col items-center mb-7">
-            <div
-              className="w-[88px] h-[88px] rounded-full flex items-center justify-center mb-4 relative"
-              style={{ background: logoBg, border: `1.5px solid ${logoBorder}`, boxShadow: logoGlow }}
-            >
-              <div
-                className="absolute inset-[-6px] rounded-full pointer-events-none"
-                style={{ border: `1px solid ${accentRgba}0.1)` }}
-              />
-              <img
-                src="/logo.png"
-                alt="FinMitra"
-                className="w-12 h-12 object-contain"
-                style={{ filter: logoFilter }}
-              />
-            </div>
-            <h1 className="text-xl font-bold tracking-tight text-center" style={{ color: textPrimary }}>
-              {isLogin ? 'Welcome back' : 'Create your account'}
-            </h1>
-            <p className="text-xs text-center mt-1" style={{ color: textSecondary }}>
-              {isLogin
-                ? 'Sign in to your FinMitra dashboard'
-                : 'Start your wealth intelligence journey'}
-            </p>
-          </div>
-
-          {/* ── Mode Toggle ── */}
-          <div
-            className="flex p-1 rounded-xl mb-6"
-            style={{
-              background: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)',
-              border: `1px solid ${dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
-            }}
-          >
-            {[{ label: 'Sign In', val: true }, { label: 'Sign Up', val: false }].map(({ label, val }) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => { setIsLogin(val); setLocalError(''); setSuccessMessage(''); }}
-                className="flex-1 py-2 text-center rounded-lg text-xs font-semibold transition-all"
-                style={
-                  isLogin === val
-                    ? { background: toggleActiveBg, color: accent, boxShadow: '0 1px 6px rgba(0,0,0,0.2)', border: `1px solid ${toggleActiveBorder}` }
-                    : { color: textMuted, border: '1px solid transparent' }
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* ── Alerts ── */}
-          {!isConfigured && (
-            <div className="mb-4 p-3 rounded-xl text-xs leading-relaxed"
-              style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.25)', color: '#fca5a5' }}>
-              <strong>⚠️ Env vars missing:</strong> VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY not set.
-            </div>
+          {loading ? (
+            <>
+              <span aria-hidden="true" className="material-symbols-outlined animate-spin text-[18px]">
+                progress_activity
+              </span>
+              <span>Authenticating…</span>
+            </>
+          ) : (
+            <span>{isLogin ? 'SIGN IN' : 'CREATE ACCOUNT'}</span>
           )}
-          {(localError || error) && (
-            <div className="mb-4 p-3 rounded-xl text-xs flex items-center gap-2"
-              style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.22)', color: '#fca5a5' }}>
-              <span className="material-symbols-outlined text-[17px]">error</span>
-              <span>{localError || error}</span>
-            </div>
-          )}
-          {successMessage && (
-            <div className="mb-4 p-3 rounded-xl text-xs flex items-center gap-2"
-              style={{ background: `${accentRgba}0.08)`, border: `1px solid ${accentRgba}0.22)`, color: accent }}>
-              <span className="material-symbols-outlined text-[17px]">check_circle</span>
-              <span>{successMessage}</span>
-            </div>
-          )}
+        </button>
 
-          {/* ── Form ── */}
-          <form className="space-y-5" onSubmit={handleSubmit}>
+        {loading && (
+          <p className="text-[11px] text-center animate-pulse flex items-center justify-center gap-1.5" style={{ color: t.accent }}>
+            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">cloud_sync</span>
+            <span>Waking up secure server (~20s on first visit)…</span>
+          </p>
+        )}
+      </form>
 
-            {/* Full Name */}
-            {!isLogin && (
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-widest mb-2"
-                  style={{ color: textMuted }}>Full Name</label>
-                <div className="flex items-center gap-3 pb-1.5 transition-colors duration-200"
-                  style={{ borderBottom: `1px solid ${inputBorderRest}` }}>
-                  <span className="material-symbols-outlined text-[17px] shrink-0" style={{ color: iconColor }}>person</span>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Rahul Sharma"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    onFocus={onFocus}
-                    onBlur={onBlur}
-                    className={`flex-1 bg-transparent outline-none text-sm ${inputClass}`}
-                    style={{ color: textPrimary, caretColor: accentCaret }}
-                  />
-                </div>
-              </div>
-            )}
+      {/* ── Divider ── */}
+      <div className="relative my-6 flex items-center gap-3">
+        <div className="flex-1 h-px" style={{ background: t.divBg }} />
+        <span className="text-[11px] shrink-0" style={{ color: t.textMuted }}>
+          or continue with
+        </span>
+        <div className="flex-1 h-px" style={{ background: t.divBg }} />
+      </div>
 
-            {/* Email */}
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-widest mb-2"
-                style={{ color: textMuted }}>Email ID</label>
-              <div className="flex items-center gap-3 pb-1.5 transition-colors duration-200"
-                style={{ borderBottom: `1px solid ${inputBorderRest}` }}>
-                <span className="material-symbols-outlined text-[17px] shrink-0" style={{ color: iconColor }}>mail</span>
-                <input
-                  type="email"
-                  required
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onFocus={onFocus}
-                  onBlur={onBlur}
-                  className={`flex-1 bg-transparent outline-none text-sm placeholder:opacity-30 ${inputClass}`}
-                  style={{ color: textPrimary, caretColor: accentCaret }}
-                />
-              </div>
-            </div>
+      {/* ── Google SSO (Redirects to Under Maintenance page) ── */}
+      <button
+        type="button"
+        onClick={navigateToMaintenance}
+        className="auth-glass-btn auth-focusable w-full h-11 rounded-xl text-sm font-medium transition-transform active:scale-[0.98] flex items-center justify-center gap-3 hover:brightness-105"
+        style={{
+          background: t.googleBg,
+          border: `1px solid ${t.googleBorder}`,
+          color: t.googleText,
+          backdropFilter: 'blur(8px)',
+        }}
+      >
+        <svg aria-hidden="true" className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+        </svg>
+        <span>Continue with Google</span>
+      </button>
 
-            {/* Password */}
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-widest mb-2"
-                style={{ color: textMuted }}>Password</label>
-              <div className="flex items-center gap-3 pb-1.5 transition-colors duration-200"
-                style={{ borderBottom: `1px solid ${inputBorderRest}` }}>
-                <span className="material-symbols-outlined text-[17px] shrink-0" style={{ color: iconColor }}>lock</span>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  placeholder="••••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onFocus={onFocus}
-                  onBlur={onBlur}
-                  className={`flex-1 bg-transparent outline-none text-sm placeholder:opacity-30 ${inputClass}`}
-                  style={{ color: textPrimary, caretColor: accentCaret }}
-                />
-                <button type="button" onClick={() => setShowPassword(!showPassword)}
-                  className="shrink-0 transition-opacity hover:opacity-70"
-                  style={{ color: iconColor }} aria-label="Toggle password visibility">
-                  <span className="material-symbols-outlined text-[17px]">
-                    {showPassword ? 'visibility' : 'visibility_off'}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* Remember + Forgot */}
-            <div className="flex items-center justify-between pt-0.5">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded cursor-pointer"
-                  style={{ accentColor: accentCaret }}
-                />
-                <span className="text-[11px]" style={{ color: textMuted }}>Remember me</span>
-              </label>
-              {isLogin && (
-                <a href="#forgot"
-                  onClick={(e) => { e.preventDefault(); alert('Password recovery link sent to your registered email.'); }}
-                  className="text-[11px] italic transition-opacity hover:opacity-80"
-                  style={{ color: accent }}>
-                  Forgot Password?
-                </a>
-              )}
-            </div>
-
-            {/* Submit */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full h-11 rounded-xl text-sm font-bold tracking-widest uppercase transition-all active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 mt-1"
-              style={{
-                background: loading ? (dark ? 'rgba(0,71,135,0.5)' : 'rgba(0,103,126,0.4)') : btnBg,
-                color: btnColor,
-                boxShadow: loading ? 'none' : btnShadow,
-              }}
-            >
-              {loading ? (
-                <>
-                  <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
-                  <span>Authenticating…</span>
-                </>
-              ) : (
-                <span>{isLogin ? 'SIGN IN' : 'CREATE ACCOUNT'}</span>
-              )}
-            </button>
-
-            {loading && (
-              <p className="text-[11px] text-center animate-pulse flex items-center justify-center gap-1.5"
-                style={{ color: `${accentRgba}0.7)` }}>
-                <span className="material-symbols-outlined text-[14px]">cloud_sync</span>
-                <span>Waking up secure server (~20s on first visit)…</span>
-              </p>
-            )}
-          </form>
-
-          {/* ── Divider ── */}
-          <div className="relative my-6 flex items-center gap-3">
-            <div className="flex-1 h-px" style={{ background: divBg }} />
-            <span className="text-[11px] shrink-0" style={{ color: textMuted }}>or continue with</span>
-            <div className="flex-1 h-px" style={{ background: divBg }} />
-          </div>
-
-          {/* ── Google SSO ── */}
+      {/* ── Switch link ── */}
+      <div className="mt-6 text-center">
+        <p className="text-[12px]" style={{ color: t.textMuted }}>
+          {isLogin ? "Don't have an account?" : 'Already have an account?'}
           <button
             type="button"
-            onClick={() => alert('Single Sign-On: Select Google Account')}
-            className="w-full h-11 rounded-xl text-sm font-medium transition-all active:scale-[0.98] flex items-center justify-center gap-3 hover:brightness-105"
-            style={{
-              background: googleBg,
-              border: `1px solid ${googleBorder}`,
-              color: googleText,
-              backdropFilter: 'blur(8px)',
-            }}
+            onClick={() => handleModeSwitch(!isLogin)}
+            className="auth-focusable ml-1 font-semibold rounded px-1.5 py-1 transition-opacity hover:opacity-80"
+            style={{ color: t.accent }}
           >
-            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-            </svg>
-            <span>Continue with Google</span>
+            {isLogin ? 'Create account' : 'Sign in'}
           </button>
-
-          {/* ── Switch link ── */}
-          <div className="mt-6 text-center">
-            <p className="text-[12px]" style={{ color: textMuted }}>
-              {isLogin ? "Don't have an account?" : 'Already have an account?'}
-              <button
-                type="button"
-                onClick={() => { setIsLogin(!isLogin); setLocalError(''); setSuccessMessage(''); }}
-                className="ml-1 font-semibold transition-opacity hover:opacity-80"
-                style={{ color: accent }}
-              >
-                {isLogin ? 'Create account' : 'Sign in'}
-              </button>
-            </p>
-          </div>
-
-        </div>
-
-        {/* Security badge */}
-        <div className="mt-4 flex items-center justify-center gap-2 text-[11px]"
-          style={{ color: textMuted }}>
-          <span className="material-symbols-outlined text-[13px]">lock</span>
-          <span>256-bit TLS encrypted • SOC 2 Type II</span>
-        </div>
-
-        {/* Footer */}
-        <footer className="mt-3 flex items-center justify-center gap-4 text-[11px]"
-          style={{ color: textMuted }}>
-          <span>© 2026 FinMitra</span>
-          {['Privacy', 'Terms', 'Security'].map((l) => (
-            <a key={l} href={`#${l.toLowerCase()}`}
-              className="transition-colors hover:opacity-70">{l}</a>
-          ))}
-        </footer>
+        </p>
       </div>
-    </div>
+    </AuthBackdrop>
   );
 }

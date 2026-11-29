@@ -286,7 +286,7 @@
 .auth-input-dark:-webkit-autofill:active {
   -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
   box-shadow: 0 0 0 1000px transparent inset !important;
-  -webkit-text-fill-color: #e2e2e5 !important;
+  -webkit-text-fill-color: #ffffff !important;
   caret-color: #00d2fd;
   transition: background-color 9999s ease-in-out 0s;
   background-color: transparent !important;
@@ -299,8 +299,219 @@
 .auth-input-light:-webkit-autofill:active {
   -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
   box-shadow: 0 0 0 1000px transparent inset !important;
-  -webkit-text-fill-color: #191c1e !important;
+  -webkit-text-fill-color: #000000 !important;
   caret-color: #00677e;
   transition: background-color 9999s ease-in-out 0s;
   background-color: transparent !important;
+}
+
+/* ─── Accessible Focus Indicators & High Contrast Support ─── */
+.auth-theme-dark {
+  color-scheme: dark;
+  --auth-focus-ring: #5ad5f9;
+}
+
+.auth-theme-light {
+  color-scheme: light;
+  --auth-focus-ring: #00677e;
+}
+
+.auth-focusable:focus-visible {
+  outline: 2px solid var(--auth-focus-ring);
+  outline-offset: 3px;
+}
+
+.auth-input-dark::placeholder {
+  color: rgba(226, 226, 229, 0.48);
+  opacity: 1;
+}
+
+.auth-input-light::placeholder {
+  color: rgba(25, 28, 30, 0.48);
+  opacity: 1;
+}
+
+@media (forced-colors: active) {
+  .auth-glass-card {
+    border: 2px solid CanvasText !important;
+    background: Canvas !important;
+  }
+  .auth-status-pill,
+  .auth-glass-btn {
+    border: 1px solid ButtonText !important;
+  }
+}
+
+/* ─── Directional Navigation View Transitions ─── */
+@keyframes auth-slide-to-left {
+  to {
+    transform: translateX(-28%);
+    opacity: 0;
+  }
+}
+
+@keyframes auth-slide-from-right {
+  from {
+    transform: translateX(28%);
+    opacity: 0;
+  }
+}
+
+@keyframes auth-slide-to-right {
+  to {
+    transform: translateX(28%);
+    opacity: 0;
+  }
+}
+
+@keyframes auth-slide-from-left {
+  from {
+    transform: translateX(-28%);
+    opacity: 0;
+  }
+}
+
+::view-transition-group(root) {
+  animation-duration: 0.36s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+html:active-view-transition-type(forward)::view-transition-old(root) {
+  animation-name: auth-slide-to-left;
+}
+
+html:active-view-transition-type(forward)::view-transition-new(root) {
+  animation-name: auth-slide-from-right;
+}
+
+html:active-view-transition-type(backward)::view-transition-old(root) {
+  animation-name: auth-slide-to-right;
+}
+
+html:active-view-transition-type(backward)::view-transition-new(root) {
+  animation-name: auth-slide-from-left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root) {
+    animation: none !important;
+  }
+}
+
+/* ─── Google SSO Maintenance Scene Animations (Compositor-Only) ─── */
+@keyframes maintSpinCw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes maintSpinCcw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes maintFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes maintWrenchTilt {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(9deg); }
+}
+
+@keyframes maintPulseHalo {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+}
+
+@keyframes maintSignalRight {
+  0% {
+    transform: translateX(0px) scale(0.85);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  75% {
+    transform: translateX(46px) scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(58px) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes maintSignalLeft {
+  0% {
+    transform: translateX(0px) scale(0.85);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  75% {
+    transform: translateX(-46px) scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(-58px) scale(0.6);
+    opacity: 0;
+  }
+}
+
+.maint-gear-cw,
+.maint-gear-ccw,
+.maint-wrench,
+.maint-pulse-halo,
+.maint-signal-right,
+.maint-signal-left {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .maint-gear-cw {
+    animation: maintSpinCw 14s linear infinite;
+  }
+  .maint-gear-ccw {
+    animation: maintSpinCcw 9.5s linear infinite;
+  }
+  .maint-float {
+    animation: maintFloat 3.8s ease-in-out infinite;
+  }
+  .maint-wrench {
+    animation: maintWrenchTilt 3.2s ease-in-out infinite;
+  }
+  .maint-pulse-halo {
+    animation: maintPulseHalo 3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .maint-signal-right {
+    animation: maintSignalRight 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .maint-signal-left {
+    animation: maintSignalLeft 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    animation-delay: 0.8s;
+  }
+}
+
+.maint-scene.is-paused .maint-gear-cw,
+.maint-scene.is-paused .maint-gear-ccw,
+.maint-scene.is-paused .maint-float,
+.maint-scene.is-paused .maint-wrench,
+.maint-scene.is-paused .maint-pulse-halo,
+.maint-scene.is-paused .maint-signal-right,
+.maint-scene.is-paused .maint-signal-left {
+  animation-play-state: paused !important;
 }
