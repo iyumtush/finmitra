@@ -45,22 +45,12 @@ export default function Sidebar({ activeTab, setActiveTab }) {
           );
         })}
       </div>
-      <div className="p-4 border-t border-outline-variant mt-auto flex flex-col gap-2">
-        <a 
-          href="/thesis.html" 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold text-secondary hover:text-primary bg-secondary/10 hover:bg-secondary/20 rounded-lg transition-all border border-secondary/20 shadow-2xs"
-          title="Open Academic Thesis & Architecture Specification in a new tab"
-        >
-          <span className="material-symbols-outlined text-[17px]">menu_book</span>
-          Thesis & Architecture ↗
-        </a>
+      <div className="p-4 border-t border-outline-variant mt-auto">
         <button 
           onClick={logout}
-          className="w-full bg-surface-container-low text-on-surface-variant py-2.5 rounded-lg font-label-md text-xs flex items-center justify-center gap-2 hover:bg-surface-container-high transition-colors"
+          className="w-full bg-surface-container-low text-on-surface-variant py-3 rounded-lg font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-surface-container-high transition-colors"
         >
-          <span className="material-symbols-outlined text-[18px]">logout</span>
+          <span className="material-symbols-outlined">logout</span>
           Sign Out
         </button>
       </div>
