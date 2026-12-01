@@ -1,7 +1,7 @@
 # FinMitra — Full-Stack AI Financial Adviser & Wealth Platform
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/iyumtush/finmitrai/main/public/logo-transparent.png" alt="FinMitra Logo" width="100" />
+  <img src="frontend/public/logo-transparent.png" alt="FinMitra Logo" width="100" />
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://finmitrai.vercel.app"><img src="https://img.shields.io/badge/Live%20App-finmitrai.vercel.app-00677e?style=for-the-badge&logo=vercel" alt="Live App"></a>
+  <a href="https://finmitra.dpdns.org"><img src="https://img.shields.io/badge/Live%20App-finmitra.dpdns.org-00677e?style=for-the-badge&logo=vercel" alt="Live App"></a>
   <img src="https://img.shields.io/badge/Frontend-React%2018%20%7C%20Vite%205-2563eb?style=for-the-badge&logo=react" alt="React 18">
   <img src="https://img.shields.io/badge/Backend-Spring%20Boot%203.3.2-16a34a?style=for-the-badge&logo=springboot" alt="Spring Boot 3">
   <img src="https://img.shields.io/badge/Java-17-ea580c?style=for-the-badge&logo=openjdk" alt="Java 17">
@@ -20,12 +20,11 @@
 
 ---
 
-## Live Deployments & Synced Repositories
+## Live Deployments & Repository
 
-- **Live Frontend (Vercel):** [`https://finmitrai.vercel.app`](https://finmitrai.vercel.app) *(Vercel rewrites `/api/:path*` to Render)*
+- **Live Frontend (Custom Domain):** [`https://finmitra.dpdns.org`](https://finmitra.dpdns.org) *(served via Cloudflare DNS + Vercel; `www.finmitra.dpdns.org` redirects `308` → root; Vercel URL: [`https://finmitrai.vercel.app`](https://finmitrai.vercel.app))*
 - **Live Backend Health Check (Render Docker):** [`https://finmitra-yr6a.onrender.com/health`](https://finmitra-yr6a.onrender.com/health)
-- **Custom Domain (Configured, Pending Delegation):** `finmitraai.qzz.io` *(Cloudflare DNS `A`/`CNAME`/`_vercel` `TXT` + Vercel domain records configured; awaiting DigitalPlat `ns1`/`ns2` delegation)*
-- **Frontend Repositories:** [`iyumtush/finmitrai`](https://github.com/iyumtush/finmitrai) &amp; [`iyumtush/finmitra_ai`](https://github.com/iyumtush/finmitra_ai)
+- **GitHub Monorepo (`frontend/` + `backend/`):** [`https://github.com/iyumtush/finmitra`](https://github.com/iyumtush/finmitra)
 
 ---
 
@@ -181,6 +180,6 @@ Or from the monorepo root (once `frontend` dependencies are installed): `npm run
 ## Author & Links
 
 - **Developer:** Tushar Ingale ([@iyumtush](https://github.com/iyumtush))
-- **Live Web App:** [`https://finmitrai.vercel.app`](https://finmitrai.vercel.app)
+- **Live Web App:** [`https://finmitra.dpdns.org`](https://finmitra.dpdns.org)
 - **Live Backend Health:** [`https://finmitra-yr6a.onrender.com/health`](https://finmitra-yr6a.onrender.com/health)
-- **Standalone Frontend Repo:** [`iyumtush/finmitrai`](https://github.com/iyumtush/finmitrai)
+- **GitHub Repository:** [`https://github.com/iyumtush/finmitra`](https://github.com/iyumtush/finmitra)

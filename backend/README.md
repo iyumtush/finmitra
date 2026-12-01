@@ -1,7 +1,7 @@
 # FinMitra Backend — Enterprise Java Spring Boot 3 REST API
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/iyumtush/finmitrai/main/public/logo-transparent.png" alt="FinMitra Logo" width="100" />
+  <img src="../frontend/public/logo-transparent.png" alt="FinMitra Logo" width="100" />
 </p>
 
 <p align="center">
@@ -19,8 +19,8 @@
 </p>
 
 <p align="center">
-  <strong>Live Web App:</strong> <a href="https://finmitrai.vercel.app"><strong>finmitrai.vercel.app</strong></a> ·
-  <strong>Frontend Repo:</strong> <a href="https://github.com/iyumtush/finmitrai"><strong>iyumtush/finmitrai</strong></a>
+  <strong>Live Web App:</strong> <a href="https://finmitra.dpdns.org"><strong>finmitra.dpdns.org</strong></a> ·
+  <strong>Monorepo:</strong> <a href="https://github.com/iyumtush/finmitra"><strong>iyumtush/finmitra</strong></a>
 </p>
 
 ---
@@ -205,6 +205,5 @@ backend/
 ## Author & Contact
 
 - **Developer:** Tushar Ingale ([@iyumtush](https://github.com/iyumtush))
-- **Live Frontend App:** [`https://finmitrai.vercel.app`](https://finmitrai.vercel.app)
-- **Standalone Frontend Repo:** [`github.com/iyumtush/finmitrai`](https://github.com/iyumtush/finmitrai)
+- **Live Frontend App:** [`https://finmitra.dpdns.org`](https://finmitra.dpdns.org)
 - **Full-Stack Monorepo:** [`github.com/iyumtush/finmitra`](https://github.com/iyumtush/finmitra)
